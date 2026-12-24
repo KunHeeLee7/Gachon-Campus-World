@@ -31,18 +31,8 @@ float noise(vec2 p){vec2 i=floor(p),u=fract(p);u=u*u*(3.-2.*u);return mix(mix(ha
 void main(){vec3 d=normalize(v);float h=max(d.y,0.);vec3 col=mix(vec3(.88,.95,.99),vec3(.14,.53,.91),smoothstep(0.,.84,pow(h,.65)));vec2 p=d.xz/(h+.03)*2.;float f=noise(p)*.56+noise(p*2.5)*.25+noise(p*6.)*.12+noise(p*15.)*.07;col=mix(col,vec3(1.),smoothstep(.57,.78,f)*smoothstep(.04,.25,h)*.87);gl_FragColor=vec4(col,1.);}`}),0,0,0,false);
 const clamp=(a,l,h)=>min(h,max(l,a)),rise=(n)=>clamp(n,0,1);
 
-const roadAngle=-.3331,rc=cos(roadAngle),rs=sin(roadAngle);
-const U=(x,z)=>(x+178.4)*rc-(z-65.2)*rs,VV=(x,z)=>(z-65.2)*rc+(x+178.4)*rs;
-const roadAt=(u,v)=>[-178.4+u*rc+v*rs,65.2-u*rs+v*rc];
-// The road crosses over B1. Its height is independent of the B3 courtyard.
-const gateY=-2.25,gateWest=-248,gateEast=-178.4;
-const gateAxis=x=>53.3+10.7*rise((x+221.6)/28.7)+1.2*rise((x+192.9)/14.5);
-function roadY(u){return gateY*(1-rise(u/129))}
-function lawnY(u){return roadY(u)*(1-rise((u-34.5)/17))}
-function wallBarrier(x,z){
- const u=U(x,z),v=VV(x,z);
- return u>34.25&&u<122.75&&v> -11.05&&v< -9.7
-}
+const U=(x,z)=>(x+178.4)*.945+(z-65.2)*.327,VV=(x,z)=>(z-65.2)*.945-(x+178.4)*.327;
+function roadY(u){return -12.4*(1-rise((u+8)/137))}
 const sr=-.334,sc=cos(sr),ss=sin(sr);
 function starXY(u,v){return [-185+sc*u+ss*v,26-ss*u+sc*v]}
 function uvStar(x,z){return [(x+185)*sc-(z-26)*ss,(x+185)*ss+(z-26)*sc]}
@@ -70,19 +60,9 @@ function height(x,z){
  let u=U(x,z),v=VV(x,z);
  let base= 17*rise((-z-35)/255)+14*rise((x-22)/275)+11*rise((-z-295)/112)-10*rise((-x-140)/140)+max(0,min(1,(x-35)/170,(z+85)/120))*25;
  let weight=rise((x+300)/25)*rise((-x-18)/20)*rise((z+45)/53)*rise((200-z)/22);
- // Keep the entire lawn level to the coping. The height change is inside the wall.
- const back=rise((-v-12)/13);
- let grade=roadY(u)+(lawnY(u)-roadY(u))*rise((-v-10.08)/.65);
- grade*=1-back*rise((u-14)/20);
+ let grade=roadY(u)*(1-rise((-v-11)/3.4)*rise((u-32)/24));
  if(x<-204)grade=grade+( -12.4-grade)*rise((-204-x)/14);
- let y=techGrade(x,z,chipGrade(x,z,plazaGrade(x,z,terrainGrade(x,z,base+(grade-base)*weight))));
- if(x>-300&&x< -160&&z>30&&z<86){
-  const d=abs(z-gateAxis(x));
-  const k=rise((15-d)/6)*rise((x+300)/14)*rise((-160-x)/10);
-  const top=roadY(u),lower=rise(min(x-gateWest,gateEast-x)/3);
-  if(d<15)y+=((top+(-6.2-top)*lower)-y)*k;
- }
- return y
+ return techGrade(x,z,chipGrade(x,z,plazaGrade(x,z,terrainGrade(x,z,base+(grade-base)*weight))))
 }
 data.push([3900,'b',[[-270,73],[-244,73],[-244,178],[-270,178],[-270,73]],'비전타워',7],[3901,'b',[[-190,111],[-57,158],[-67,188],[-200,141],[-190,111]],'바이오나노연구원',6]);
 // Engineering 2 is missing from the map data; this outline is traced from the satellite image.
@@ -143,15 +123,7 @@ for(let [id,k,p] of buildings){
  line(ground,p);ground.strokeStyle='rgba(15,25,46,.09)';for(let j of [2,4,7,11]){ground.lineWidth=j;ground.stroke()}
 }
 let g=new T.PlaneGeometry(1000,1000,550,550);g.rotateX(-PI/2);g.translate(140,0,-180);
-let pos=g.attributes.position;
-for(let j=0;j<pos.count;j++){
- const x=pos.getX(j),z=pos.getZ(j),u=U(x,z),v=VV(x,z);
- // Hide the coarse grid transition inside the wall, away from the sidewalk.
- pos.setY(j,u>33&&u<124&&v>=-12.55&&v< -9?roadY(u):height(x,z))
-}
-g.computeVertexNormals();
-const groundMaterial=new T.MeshLambertMaterial({map:tex(ground),side:T.DoubleSide});
-mesh(g,groundMaterial,0,0,0,false);
+let pos=g.attributes.position;for(let j=0;j<pos.count;j++)pos.setY(j,height(pos.getX(j),pos.getZ(j)));g.computeVertexNormals();mesh(g,new T.MeshLambertMaterial({map:tex(ground),side:T.DoubleSide}),0,0,0,false);
 function within(x,z,p){let yes=false;for(let i=0,j=p.length-1;i<p.length;j=i++){let [a,b]=p[i],[u,v]=p[j];if((b>z)!=(v>z)&&x<(u-a)*(z-b)/(v-b)+a)yes=!yes}return yes}
 const entries=[],walls=[],doors=[],spots=[['무한대상',-76,49,-102,81],['프리덤광장',-244,123,-218,128],['스타덤광장',...starXY(0,-15),...starXY(0,15)],['대운동장',458,-453,458,-420]];
 for(let [i,k,p,n,l] of buildings){

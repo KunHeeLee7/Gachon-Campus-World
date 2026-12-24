@@ -35,17 +35,11 @@ function panes(x,y,z,w,h,r,green=false){
 }
 // Road coordinates follow the main climb.
 {
- const r=roadAngle,F=frameAt(-178.4,0,65.2,r),A=roadAt;
- // A narrow strip of the same turf covers the grid seam up to the stone cap.
- const turf=new T.PlaneGeometry(89,5,178,1),tp=turf.attributes.position;
- for(let j=0;j<tp.count;j++){
-  const u=79+tp.getX(j),v=-13.5+tp.getY(j),[x,z]=A(u,v);
-  tp.setXYZ(j,x,height(x,z)+.008,z);turf.attributes.uv.setXY(j,(x+360)/1000,(320-z)/1000)
- }
- turf.computeVertexNormals();mesh(turf,groundMaterial,0,0,0,false);
+ const r=-.3331,F=frameAt(-178.4,0,65.2,r);
+ const A=(u,v)=>[-178.4+u*cos(r)+v*sin(r),65.2-u*sin(r)+v*cos(r)];
  for(let i=0;i<134;i++){
  let y=roadY(i);
- let tilt=roadY(i+1)-y;
+ let tilt=i<129?.0903:0;
  for(let v of [1.48,1.88,-5.37,5.37])F(i,y+.056,v,1.013,.018,.142,0xffdb4e,cube,tilt);
  if(i%8<4)F(i,y+.06,-1.87,1.015,.022,.14,white,cube,tilt);
  for(let k=0;k<4;k++){
@@ -54,25 +48,25 @@ function panes(x,y,z,w,h,r,green=false){
  }
  
  for(let j of [-1,1]){
- F(i,y+.073,j*5.77,1.02,.18,.36,0xc2bebe,cube,tilt);
+ F(i,y+.073,j*5.77,1.02,.18,.36,0xc2bebe,cube,.09);
  if(i%10==0){
  F(i,y+2.25,j*6.36,.075,4.5,.075,steel,cylinder);
  F(i,y+4.52,j*6.36,.29,.28,.29,white,cylinder);
  F(i,y+4.74,j*6.36,.46,.15,.46,steel,cylinder)
  }}
  if(i>34&&i<123){
- let up=lawnY(i);
- F(i,(up+y)/2-.14,-11.06,1.01,up-y+.28,2.03,stone);
- F(i,up+.018,-10.59,1.01,.09,1.12,0xc8c4b7);
+ let up=height(...A(i,-14));
+ if(up>y+.12){
+ F(i,(up+y)/2-.14,-11.51,1.01,up-y+.5,2.93,stone);
  for(let a=.5;a<up-y;a+=.51)F(i,up-a,-10.03,1,.022,.06,0xbcb1a7);F(i,up+.61,-10.36,1.02,.083,.12,steel);
  for(let n of [0,.5])F(i+n,up+.3,-10.36,.054,.7,.054,steel);
  if(i>=59&&i<110)F(i,up+.32,-10.22,1.01,.73,.1,0x784782)
- }
+ }}
  if(i%9==0&&i<116){
  let [x,z]=A(i,11.7);treeRoad(x,z,6.5,0x387641)
  }
  if(i%2==0)F(i,y+.52,10.5,2.1,1.27,1.75,0x547e3a,crown);
- if(i%13==0)for(let j of [-2.1,3.6])F(i,y+.065,j,1.15,.05,j<0?6:3.25,0x393d43,cube,tilt);
+ if(i%13==0)for(let j of [-2.1,3.6])F(i,y+.065,j,1.15,.05,j<0?6:3.25,0x393d43,cube,.09);
  }
  for(let i of [63,108,120])treeRoad(...A(i,-15.2),10,0x275438);
  for(let i=0;i<3;i++){let [x,z]=A(67+i*16,-10.135);sign(['GACHON UNIVERSITY','가천대학교 글로벌캠퍼스','GACHON UNIVERSITY'][i],x,height(...A(67+i*16,-14))+.34,z,5.8,r)}

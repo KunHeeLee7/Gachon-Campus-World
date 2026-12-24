@@ -91,18 +91,8 @@ float noise(vec2 p){vec2 i=floor(p),u=fract(p);u=u*u*(3.-2.*u);return mix(mix(ha
 void main(){vec3 d=normalize(v);float h=max(d.y,0.);vec3 col=mix(vec3(.88,.95,.99),vec3(.14,.53,.91),smoothstep(0.,.84,pow(h,.65)));vec2 p=d.xz/(h+.03)*2.;float f=noise(p)*.56+noise(p*2.5)*.25+noise(p*6.)*.12+noise(p*15.)*.07;col=mix(col,vec3(1.),smoothstep(.57,.78,f)*smoothstep(.04,.25,h)*.87);gl_FragColor=vec4(col,1.);}`}),0,0,0,false);
 const clamp=(a,l,h)=>min(h,max(l,a)),rise=(n)=>clamp(n,0,1);
 
-const roadAngle=-.3331,rc=cos(roadAngle),rs=sin(roadAngle);
-const U=(x,z)=>(x+178.4)*rc-(z-65.2)*rs,VV=(x,z)=>(z-65.2)*rc+(x+178.4)*rs;
-const roadAt=(u,v)=>[-178.4+u*rc+v*rs,65.2-u*rs+v*rc];
-// The road crosses over B1. Its height is independent of the B3 courtyard.
-const gateY=-2.25,gateWest=-248,gateEast=-178.4;
-const gateAxis=x=>53.3+10.7*rise((x+221.6)/28.7)+1.2*rise((x+192.9)/14.5);
-function roadY(u){return gateY*(1-rise(u/129))}
-function lawnY(u){return roadY(u)*(1-rise((u-34.5)/17))}
-function wallBarrier(x,z){
- const u=U(x,z),v=VV(x,z);
- return u>34.25&&u<122.75&&v> -11.05&&v< -9.7
-}
+const U=(x,z)=>(x+178.4)*.945+(z-65.2)*.327,VV=(x,z)=>(z-65.2)*.945-(x+178.4)*.327;
+function roadY(u){return -12.4*(1-rise((u+8)/137))}
 const sr=-.334,sc=cos(sr),ss=sin(sr);
 function starXY(u,v){return [-185+sc*u+ss*v,26-ss*u+sc*v]}
 function uvStar(x,z){return [(x+185)*sc-(z-26)*ss,(x+185)*ss+(z-26)*sc]}
@@ -130,19 +120,9 @@ function height(x,z){
  let u=U(x,z),v=VV(x,z);
  let base= 17*rise((-z-35)/255)+14*rise((x-22)/275)+11*rise((-z-295)/112)-10*rise((-x-140)/140)+max(0,min(1,(x-35)/170,(z+85)/120))*25;
  let weight=rise((x+300)/25)*rise((-x-18)/20)*rise((z+45)/53)*rise((200-z)/22);
- // Keep the entire lawn level to the coping. The height change is inside the wall.
- const back=rise((-v-12)/13);
- let grade=roadY(u)+(lawnY(u)-roadY(u))*rise((-v-10.08)/.65);
- grade*=1-back*rise((u-14)/20);
+ let grade=roadY(u)*(1-rise((-v-11)/3.4)*rise((u-32)/24));
  if(x<-204)grade=grade+( -12.4-grade)*rise((-204-x)/14);
- let y=techGrade(x,z,chipGrade(x,z,plazaGrade(x,z,terrainGrade(x,z,base+(grade-base)*weight))));
- if(x>-300&&x< -160&&z>30&&z<86){
-  const d=abs(z-gateAxis(x));
-  const k=rise((15-d)/6)*rise((x+300)/14)*rise((-160-x)/10);
-  const top=roadY(u),lower=rise(min(x-gateWest,gateEast-x)/3);
-  if(d<15)y+=((top+(-6.2-top)*lower)-y)*k;
- }
- return y
+ return techGrade(x,z,chipGrade(x,z,plazaGrade(x,z,terrainGrade(x,z,base+(grade-base)*weight))))
 }
 data.push([3900,'b',[[-270,73],[-244,73],[-244,178],[-270,178],[-270,73]],'비전타워',7],[3901,'b',[[-190,111],[-57,158],[-67,188],[-200,141],[-190,111]],'바이오나노연구원',6]);
 // Engineering 2 is missing from the map data; this outline is traced from the satellite image.
@@ -203,15 +183,7 @@ for(let [id,k,p] of buildings){
  line(ground,p);ground.strokeStyle='rgba(15,25,46,.09)';for(let j of [2,4,7,11]){ground.lineWidth=j;ground.stroke()}
 }
 let g=new T.PlaneGeometry(1000,1000,550,550);g.rotateX(-PI/2);g.translate(140,0,-180);
-let pos=g.attributes.position;
-for(let j=0;j<pos.count;j++){
- const x=pos.getX(j),z=pos.getZ(j),u=U(x,z),v=VV(x,z);
- // Hide the coarse grid transition inside the wall, away from the sidewalk.
- pos.setY(j,u>33&&u<124&&v>=-12.55&&v< -9?roadY(u):height(x,z))
-}
-g.computeVertexNormals();
-const groundMaterial=new T.MeshLambertMaterial({map:tex(ground),side:T.DoubleSide});
-mesh(g,groundMaterial,0,0,0,false);
+let pos=g.attributes.position;for(let j=0;j<pos.count;j++)pos.setY(j,height(pos.getX(j),pos.getZ(j)));g.computeVertexNormals();mesh(g,new T.MeshLambertMaterial({map:tex(ground),side:T.DoubleSide}),0,0,0,false);
 function within(x,z,p){let yes=false;for(let i=0,j=p.length-1;i<p.length;j=i++){let [a,b]=p[i],[u,v]=p[j];if((b>z)!=(v>z)&&x<(u-a)*(z-b)/(v-b)+a)yes=!yes}return yes}
 const entries=[],walls=[],doors=[],spots=[['무한대상',-76,49,-102,81],['프리덤광장',-244,123,-218,128],['스타덤광장',...starXY(0,-15),...starXY(0,15)],['대운동장',458,-453,458,-420]];
 for(let [i,k,p,n,l] of buildings){
@@ -519,17 +491,11 @@ function panes(x,y,z,w,h,r,green=false){
 }
 // Road coordinates follow the main climb.
 {
- const r=roadAngle,F=frameAt(-178.4,0,65.2,r),A=roadAt;
- // A narrow strip of the same turf covers the grid seam up to the stone cap.
- const turf=new T.PlaneGeometry(89,5,178,1),tp=turf.attributes.position;
- for(let j=0;j<tp.count;j++){
-  const u=79+tp.getX(j),v=-13.5+tp.getY(j),[x,z]=A(u,v);
-  tp.setXYZ(j,x,height(x,z)+.008,z);turf.attributes.uv.setXY(j,(x+360)/1000,(320-z)/1000)
- }
- turf.computeVertexNormals();mesh(turf,groundMaterial,0,0,0,false);
+ const r=-.3331,F=frameAt(-178.4,0,65.2,r);
+ const A=(u,v)=>[-178.4+u*cos(r)+v*sin(r),65.2-u*sin(r)+v*cos(r)];
  for(let i=0;i<134;i++){
  let y=roadY(i);
- let tilt=roadY(i+1)-y;
+ let tilt=i<129?.0903:0;
  for(let v of [1.48,1.88,-5.37,5.37])F(i,y+.056,v,1.013,.018,.142,0xffdb4e,cube,tilt);
  if(i%8<4)F(i,y+.06,-1.87,1.015,.022,.14,white,cube,tilt);
  for(let k=0;k<4;k++){
@@ -538,25 +504,25 @@ function panes(x,y,z,w,h,r,green=false){
  }
  
  for(let j of [-1,1]){
- F(i,y+.073,j*5.77,1.02,.18,.36,0xc2bebe,cube,tilt);
+ F(i,y+.073,j*5.77,1.02,.18,.36,0xc2bebe,cube,.09);
  if(i%10==0){
  F(i,y+2.25,j*6.36,.075,4.5,.075,steel,cylinder);
  F(i,y+4.52,j*6.36,.29,.28,.29,white,cylinder);
  F(i,y+4.74,j*6.36,.46,.15,.46,steel,cylinder)
  }}
  if(i>34&&i<123){
- let up=lawnY(i);
- F(i,(up+y)/2-.14,-11.06,1.01,up-y+.28,2.03,stone);
- F(i,up+.018,-10.59,1.01,.09,1.12,0xc8c4b7);
+ let up=height(...A(i,-14));
+ if(up>y+.12){
+ F(i,(up+y)/2-.14,-11.51,1.01,up-y+.5,2.93,stone);
  for(let a=.5;a<up-y;a+=.51)F(i,up-a,-10.03,1,.022,.06,0xbcb1a7);F(i,up+.61,-10.36,1.02,.083,.12,steel);
  for(let n of [0,.5])F(i+n,up+.3,-10.36,.054,.7,.054,steel);
  if(i>=59&&i<110)F(i,up+.32,-10.22,1.01,.73,.1,0x784782)
- }
+ }}
  if(i%9==0&&i<116){
  let [x,z]=A(i,11.7);treeRoad(x,z,6.5,0x387641)
  }
  if(i%2==0)F(i,y+.52,10.5,2.1,1.27,1.75,0x547e3a,crown);
- if(i%13==0)for(let j of [-2.1,3.6])F(i,y+.065,j,1.15,.05,j<0?6:3.25,0x393d43,cube,tilt);
+ if(i%13==0)for(let j of [-2.1,3.6])F(i,y+.065,j,1.15,.05,j<0?6:3.25,0x393d43,cube,.09);
  }
  for(let i of [63,108,120])treeRoad(...A(i,-15.2),10,0x275438);
  for(let i=0;i<3;i++){let [x,z]=A(67+i*16,-10.135);sign(['GACHON UNIVERSITY','가천대학교 글로벌캠퍼스','GACHON UNIVERSITY'][i],x,height(...A(67+i*16,-14))+.34,z,5.8,r)}

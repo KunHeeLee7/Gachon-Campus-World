@@ -150,7 +150,7 @@ const {chromium}=require('playwright');
   const pockets=[];let open=0;
   for(let i=-75;i<=75;i++)for(let j=-85;j<55;j++)if(ok(i,j)){open++;if(!seen.has(key(i,j)))pockets.push([+(i*step).toFixed(1),+(j*step).toFixed(1)])}
   if(pockets.length)throw Error('Engineering 2 pockets '+pockets.length+' '+JSON.stringify(pockets.slice(0,20)));
-  for(const [u,d] of [[22.32,3.38],[27.66,3.38],[32.58,3.38],[-21.72,4.38],[-26.86,4.38],[-31.58,4.38],[25,3.8],[-24,4.8]]){
+  for(const [u,d] of [[22.68,3.78],[28.14,3.78],[33.18,3.78],[-22.38,3.78],[-27.74,3.78],[-32.68,3.78],[25,4.2],[-24.6,4.2]]){
    if(free(...at(u,d)))throw Error('Engineering 2 facade '+[u,d]);
    if(!techFree(...at(u,d+1.2)))throw Error('Engineering 2 pavement '+[u,d]);
   }

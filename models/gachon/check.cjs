@@ -47,7 +47,7 @@ try {
  for(const id of [3575,3606,3613,3614,3615,3616,3619,3620,3643,3644,3659,3740,3743,3744,3900,3902]){
   if(!registered.has(id))throw Error('Missing baseline building '+id);
  }
- if(windows3D.length<8||!scene.getObjectByName('TowerGlass'))throw Error('Missing reflection');
+ if(windows3D.length<7||!scene.getObjectByName('TowerGlass'))throw Error('Missing reflection');
  for(let door of doors){travel(door.spot);tick(0);interact();if(!p.room)throw Error(door.name);interact()}
  const walks=[];
  for(let e of entries){

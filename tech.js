@@ -1,8 +1,8 @@
-// College of Engineering 2. The outline is traced from the satellite image, the north front follows the
+// College of Engineering 2. The outline follows OpenStreetMap relation 13941207, the north front follows the
 // campus-map photo, and the west end, roofs and canopy follow the aerial campus VR (scene 01).
 // Heights, the south and east sides, and the first-floor layout are estimates.
 // Frame: u runs west along the north front, v points north out of the door, h is measured from 1F.
-const techO=[-129,185],techY=-3.9,techAt=(u,v)=>[techO[0]-u,techO[1]-v];
+const techO=[-138,178.6],techY=-3.9,techAt=(u,v)=>[techO[0]-u,techO[1]-v];
 // Ground-level obstacles use the same local dimensions as their meshes.
 const techObstacles=[];
 function techFree(x,z){
@@ -41,11 +41,13 @@ function techFree(x,z){
 
  // Solid volumes; the first-floor rooms (|u|<11.2, v 0..-17.2) stay open.
  const box3=(u0,u1,v0,v1,h0,h1,c=whiteC)=>f((u0+u1)/2,(h0+h1)/2,(v0+v1)/2,abs(u1-u0),h1-h0,abs(v1-v0),c);
- box3(11.3,33,3,-12.2,-4,low);box3(-11.3,-32,4,-12.2,-4,low);
- box3(6,11.3,3,.1,-4,low);box3(-6,-11.3,4,.1,-4,low);box3(6,11.3,.1,-12.2,4,low);box3(-6,-11.3,.1,-12.2,4,low);
+ box3(11.3,33.6,3.4,-12.2,-4,low);box3(-11.3,-33.1,3.4,-12.2,-4,low);
+ box3(6,11.3,3.4,.1,-4,low);box3(-6,-11.3,3.4,.1,-4,low);box3(6,11.3,.1,-12.2,4,low);box3(-6,-11.3,.1,-12.2,4,low);
  box3(-6,6,0,-14,4.2,low+.9);
- box3(11.3,33,-12.2,-24,-4,high);box3(-11.3,-31,-12.2,-24,-4,high);box3(-11.3,11.3,-12.2,-24,4,high);box3(-11.3,11.3,-17.4,-24,-4,4);
- box3(-31,-48,-6,-19,-4,low);
+ box3(11.3,33.6,-12.2,-22.2,-4,high);box3(-11.3,-33.1,-12.2,-22.2,-4,high);box3(-11.3,11.3,-12.2,-22.2,4,high);box3(-11.3,11.3,-17.4,-22.2,-4,4);
+ box3(-33.1,-47.5,-5.9,-19.4,-4,low);
+ // Angled south-west corner beside the stair tower; its height is an estimate.
+ {const c=[[31.5,-21.2],[28,-24.3],[25.8,-21.8]];for(let i=0;i<2;i++)face(c[i],c[i+1],-4,low);const P=[];for(const q of c){const [x,z]=techAt(...q);P.push(x,techY+low,z)}flat(P,[0,0,1,0,1,1],white)}
 
  // North front: ribbon windows between spandrels, colour patches, round columns and a cream cornice.
  const front=(u0,u1,v,bays,tint)=>{
@@ -69,17 +71,17 @@ function techFree(x,z){
   // Rain pipe.
   f(u0+B*(bays-2)-s*.55,low/2,v+.5,.13,low,.13,0xd6dadd)
  };
- front(6.3,33,3,5,(k,i)=>i===3&&k===3||i===4&&k===3||i===2&&k===2||i===1&&k===1?limeC:i>2?greyC:i===2&&k<2?greyC:null);
- front(-6.3,-32,4,5,(k,i)=>(i+k)%4===3&&i<4?orangeC:i>2?greyC:null);
+ front(6.3,33.6,3.4,5,(k,i)=>i===3&&k===3||i===4&&k===3||i===2&&k===2||i===1&&k===1?limeC:i>2?greyC:i===2&&k<2?greyC:null);
+ front(-6.3,-33.1,3.4,5,(k,i)=>(i+k)%4===3&&i<4?orangeC:i>2?greyC:null);
 
  // Entrance bay: sweeping white wall, tall slit windows, lettering and an upturned canopy.
  {
-  const P=[],Q=[],m=22;for(let i=0;i<m;i++){const g=t=>{const a=t/m*PI/2;return techAt(-6+4.6*(1-cos(a)),4.05-3.9*sin(a))},[x,z]=g(i),[q,w]=g(i+1),A=techY+4.3,B=techY+low-.7;P.push(x,A,z,q,A,w,q,B,w,x,A,z,q,B,w,x,B,z);Q.push(0,0,1,0,1,1,0,0,1,1,0,1)}flat(P,Q,white)
+  const P=[],Q=[],m=22;for(let i=0;i<m;i++){const g=t=>{const a=t/m*PI/2;return techAt(-6+4.6*(1-cos(a)),3.45-3.3*sin(a))},[x,z]=g(i),[q,w]=g(i+1),A=techY+4.3,B=techY+low-.7;P.push(x,A,z,q,A,w,q,B,w,x,A,z,q,B,w,x,B,z);Q.push(0,0,1,0,1,1,0,0,1,1,0,1)}flat(P,Q,white)
  }
  for(const u of [.6,2.6,4.6]){face([u-.45,.06],[u+.45,.06],5.6,15.9,glassM);f(u,10.75,.12,.07,10.3,.1,frameC);for(let h=5.6;h<16;h+=1.29)f(u,h,.12,.9,.07,.1,frameC)}
  for(const u of [-.35,1.6,3.6,5.6])f(u,10.6,.45,.3,12,.9,whiteC);
- f(0,low+.05,2,12.4,1.8,4.1,whiteC);f(1.2,low-1.05,2.1,9.4,.34,3.9,creamC);
- {const [x,z]=techAt(0,4.12);sign('공과대학2',x,techY+low+.35,z,5.2,PI,'#23418f');sign('College of Engineering 2',x,techY+low-.42,z,4.4,PI,'#23418f')}
+ f(0,low+.05,1.72,12.4,1.8,3.54,whiteC);f(1.2,low-1.05,1.8,9.4,.34,3.3,creamC);
+ {const [x,z]=techAt(0,3.55);sign('공과대학2',x,techY+low+.35,z,5.2,PI,'#23418f');sign('College of Engineering 2',x,techY+low-.42,z,4.4,PI,'#23418f')}
  {
   const c=[[7.4,4.95],[6.6,4.25],[5.2,3.86],[3.4,3.74],[0,3.72]],P=[],Q=[];
   for(const t of [0,.28])for(let i=0;i<4;i++){const [a,h]=c[i],[b,k]=c[i+1],[x,z]=techAt(-4.9,a),[q,w]=techAt(5.2,b);P.push(x,techY+h+t,z,q,techY+h+t,z,q,techY+k+t,w,x,techY+h+t,z,q,techY+k+t,w,x,techY+k+t,w);Q.push(0,0,1,0,1,1,0,0,1,1,0,1)}
@@ -90,29 +92,29 @@ function techFree(x,z){
 
  // West end: narrow fins over two storeys, ribbons below, link windows and the round stair tower.
  {
-  const w=u=>u+.05,put3=(v,h,W,H,c,d=.1)=>f(33.02+d/2,h,v,d,H,W,c);
+  const w=u=>u+.65,put3=(v,h,W,H,c,d=.1)=>f(33.62+d/2,h,v,d,H,W,c);
   for(let i=0;i<=8;i++)put3(1.9-i*1.62,(low+7.3)/2,.34,low-7.3,whiteC,.55);put3(-4.6,7.15,14.4,.4,whiteC,.6);
   for(let i=0;i<8;i++)for(const k of [3,4]){const v=1.09-i*1.62,p=face([w(33),v-.42],[w(33),v+.42],k*F+1,k*F+3,glassM);p.castShadow=false}
   for(const k of [0,1])for(const [a,b] of [[2.2,-4.2],[-4.9,-11.6]]){face([w(33),a],[w(33),b],k*F+1.1,k*F+2.95,glassM);for(let i=0;i<=5;i++)put3(a+(b-a)*i/5,k*F+2,.07,1.85,frameC,.12)}
-  for(const [v,k] of [[-3,1],[-6.4,1],[-9,0]]){f(33.3,k*F+.75,v,.45,.62,.85,0xe2e3e0)}
-  for(let k=0;k<5;k++){face([w(33),-13.6],[w(33),-15.3],k*F+1.4,k*F+3.1,glassM);put3(-14.45,k*F+2.25,.07,1.7,frameC,.12)}
-  const [x,z]=techAt(32.4,-20.6);mesh(new T.CylinderGeometry(4,4,high+5.2,48),white,x,techY+(high+5.2)/2-4,z);mesh(new T.CylinderGeometry(4.12,4.12,.3,48),paint(0xdfe2e4),x,techY+high+1.25,z);
-  mesh(new T.CircleGeometry(3.6,40).rotateX(-PI/2),green,x,techY+high+1.42,z);
-  const bend=(a0,a1,h0,h1)=>{const o=mesh(new T.CylinderGeometry(4.04,4.04,h1-h0,16,1,true,a0,a1-a0),glassM,x,techY+(h0+h1)/2,z);o.castShadow=false;for(let i=0;i<=5;i++){const a=a0+(a1-a0)*i/5;box(x+4.07*sin(a),techY+(h0+h1)/2,z+4.07*cos(a),.08,h1-h0,.08,frameC,a)}};
+  for(const [v,k] of [[-3,1],[-6.4,1],[-9,0]]){f(33.9,k*F+.75,v,.45,.62,.85,0xe2e3e0)}
+  for(let k=0;k<5;k++){face([w(33),-12.1],[w(33),-13.5],k*F+1.4,k*F+3.1,glassM);put3(-12.8,k*F+2.25,.07,1.7,frameC,.12)}
+  const [x,z]=techAt(34.3,-18.1);mesh(new T.CylinderGeometry(4.2,4.2,high+5.2,48),white,x,techY+(high+5.2)/2-4,z);mesh(new T.CylinderGeometry(4.32,4.32,.3,48),paint(0xdfe2e4),x,techY+high+1.25,z);
+  mesh(new T.CircleGeometry(3.8,40).rotateX(-PI/2),green,x,techY+high+1.42,z);
+  const bend=(a0,a1,h0,h1)=>{const o=mesh(new T.CylinderGeometry(4.24,4.24,h1-h0,16,1,true,a0,a1-a0),glassM,x,techY+(h0+h1)/2,z);o.castShadow=false;for(let i=0;i<=5;i++){const a=a0+(a1-a0)*i/5;box(x+4.27*sin(a),techY+(h0+h1)/2,z+4.27*cos(a),.08,h1-h0,.08,frameC,a)}};
   for(const [a,b] of [[15.6,19.6],[11.8,13.6],[8.2,10]])bend(PI*1.42,PI*1.62,a,b);
  }
 
  // Upper south wing seen above the front roofs, with narrow vertical windows.
- for(const [a,b] of [[7.5,31],[-7.5,-29.5]]){const m=Math.round(abs(b-a)/1.55);for(let i=0;i<=m;i++){const u=a+(b-a)*i/m;f(u,(low+high)/2+.2,-12,.36,high-low-.5,.5,whiteC);if(i<m&&i%4!==3){const q=(b-a)/m;face([u+q*.2,-12.12],[u+q*.8,-12.12],low+.7,high-.55,glassM).castShadow=false}}}
+ for(const [a,b] of [[7.5,31],[-7.5,-31.6]]){const m=Math.round(abs(b-a)/1.55);for(let i=0;i<=m;i++){const u=a+(b-a)*i/m;f(u,(low+high)/2+.2,-12,.36,high-low-.5,.5,whiteC);if(i<m&&i%4!==3){const q=(b-a)/m;face([u+q*.2,-12.12],[u+q*.8,-12.12],low+.7,high-.55,glassM).castShadow=false}}}
  // South and east sides.
- face([33,-24.04],[-31,-24.04],3.9,high,plain);face([-31.04,-24],[-31.04,-19],3.9,high,plain,5);
- face([-31,-5.96],[-48,-5.96],.1,low,plain);face([-48.04,-6],[-48.04,-19],.1,low,plain);face([-31,-19.04],[-48,-19.04],3.6,low,plain);face([-32.04,4],[-32.04,-6],.1,low,plain);
- for(let i=0;i<9;i++)f(-26+i*6.6,6+(i%4)*F,-24.3,.85,.6,.45,0xe2e3e0);
+ face([31,-22.24],[-33.1,-22.24],3.9,high,plain);face([-33.14,-22.2],[-33.14,-19.4],3.9,high,plain,5);
+ face([-33.1,-5.86],[-47.5,-5.86],.1,low,plain);face([-47.54,-5.9],[-47.54,-19.4],.1,low,plain);face([-33.1,-19.44],[-47.5,-19.44],3.6,low,plain);face([-33.14,3.4],[-33.14,-5.9],.1,low,plain);
+ for(let i=0;i<8;i++)f(-26+i*6.6,6+(i%4)*F,-22.5,.85,.6,.45,0xe2e3e0);
 
  // Roofs: green decks, white parapets, plant boxes and the core over the entrance.
- deck(6,33,2,-12,low+.06);deck(-6,-32,3,-12,low+.06);deck(33,-31,-12.3,-24,high+.06);deck(-31,-48,-6,-19,low+.06);deck(-5.7,5.7,-1.5,-13.6,low+.96);
+ deck(6,33.6,2.4,-12,low+.06);deck(-6,-33.1,2.4,-12,low+.06);deck(33.6,-33.1,-12.3,-22.2,high+.06);deck(-33.1,-47.5,-5.9,-19.4,low+.06);deck(-5.7,5.7,-1.5,-13.6,low+.96);
  const rail=(u0,u1,v0,v1,h)=>f((u0+u1)/2,h+.4,(v0+v1)/2,abs(u1-u0)+.3,.85,abs(v1-v0)+.3,whiteC);
- rail(33,33,3,-12,low);rail(-32,-32,4,-6,low);rail(33,-31,-12.3,-12.3,high);rail(33,-31,-24,-24,high);rail(-31,-31,-12.3,-24,high);rail(-48,-48,-6,-19,low);rail(-31,-48,-6,-6,low);rail(-31,-48,-19,-19,low);rail(-5.9,5.9,-13.8,-13.8,low+.9);for(const u of [-5.9,5.9])rail(u,u,-2,-13.8,low+.9);
+ rail(33.6,33.6,3.4,-12,low);rail(-33.1,-33.1,3.4,-5.9,low);rail(33.6,-33.1,-12.3,-12.3,high);rail(31,-33.1,-22.2,-22.2,high);rail(-33.1,-33.1,-12.3,-22.2,high);rail(-47.5,-47.5,-5.9,-19.4,low);rail(-33.1,-47.5,-5.9,-5.9,low);rail(-33.1,-47.5,-19.4,-19.4,low);rail(-5.9,5.9,-13.8,-13.8,low+.9);for(const u of [-5.9,5.9])rail(u,u,-2,-13.8,low+.9);
  for(const [u,v] of [[24.5,-5],[16,-5],[-16,-4.6],[-24,-4.6]])f(u,low+.5,v,.9,.9,.9,0x2f7f5c);
  f(-3.2,high+1.5,-19,6.6,3,5,whiteC);f(-3.2,high+3.1,-19,7,.2,5.4,creamC);f(24,high+1.2,-15.6,5,2.4,3.6,whiteC);deck(21.6,26.4,-13.9,-17.3,high+2.45);
  for(let i=0;i<4;i++)f(-21-i*2,high+.8,-15.5,1.3,1.4,1.2,0xcfd3d3);
@@ -121,7 +123,7 @@ function techFree(x,z){
  {
   const c=canvas(512);c.fillStyle='#8f6a5c';c.fillRect(0,0,512,512);for(let j=0;j<32;j++)for(let i=-1;i<16;i++){const q=rnd();c.fillStyle='rgb('+Math.round(142+q*28)+','+Math.round(102+q*20)+','+Math.round(88+q*18)+')';c.fillRect(i*32+(j%2)*16+1,j*16+1,30,14)}
   const t=tex(c);t.wrapS=t.wrapT=T.RepeatWrapping;const m=new T.MeshLambertMaterial({map:t,side:T.DoubleSide});
-  for(const [a,b,p,q] of [[-6,6,0,4.4],[-32,33,4.4,12.4]]){const o=deck(a,b,p,q,.045,m),U=o.geometry.attributes.uv;for(let i=0;i<6;i++)U.setXY(i,U.getX(i)*abs(b-a)/3.2,U.getY(i)*abs(q-p)/3.2);o.castShadow=false}
+  for(const [a,b,p,q] of [[-6,6,0,3.8],[-33.1,33.6,3.8,12.4]]){const o=deck(a,b,p,q,.045,m),U=o.geometry.attributes.uv;for(let i=0;i<6;i++)U.setXY(i,U.getX(i)*abs(b-a)/3.2,U.getY(i)*abs(q-p)/3.2);o.castShadow=false}
  }
  // Entrance glazing.
  const clear=new T.MeshStandardMaterial({color:0x9cc8c4,transparent:true,opacity:.34,roughness:.1,metalness:.15,envMap:reflections,envMapIntensity:.5,depthWrite:false,side:T.DoubleSide});

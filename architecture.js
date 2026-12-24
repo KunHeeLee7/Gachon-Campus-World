@@ -70,10 +70,6 @@ function panes(x,y,z,w,h,r,green=false){
  }
  for(let i of [63,108,120])treeRoad(...A(i,-15.2),10,0x275438);
  for(let i=0;i<3;i++){let [x,z]=A(67+i*16,-10.135);sign(['GACHON UNIVERSITY','가천대학교 글로벌캠퍼스','GACHON UNIVERSITY'][i],x,height(...A(67+i*16,-14))+.34,z,5.8,r)}
- let B=frameAt(-124,-13,134,r);
- B(0,17,0,141,34,29,stone);
- panes(-119.2,5,120.24,140,31,r+PI,true);
- for(let i=1;i<9;i++)B(0,i*4,-14.8,141,.75,.8,stone);
  F(148,3,0,2,7,17,stone);F(146.9,1.8,0,.3,5,12,0x192330);
  F(146.65,5.1,0,.4,1.25,12,blue);
  let [tx,tz]=A(146.3,0);sign('P    지하주차장',tx,5.15,tz,7.8,r-PI/2);

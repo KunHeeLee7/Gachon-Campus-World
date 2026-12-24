@@ -53,8 +53,8 @@ function chipGrade(x,z,y){
 }
 // Level forecourt north of Engineering 2, cut into the slope as far as its south wall.
 function techGrade(x,z,y){
- if(x< -182||x> -80||z<160||z>211)return y;
- return y+(-3.9-y)*rise((x+182)/14)*rise((-80-x)/18)*rise((z-160)/8)*rise((211-z)/5)
+ if(x< -190||x> -87||z<153||z>205)return y;
+ return y+(-3.9-y)*rise((x+190)/14)*rise((-87-x)/18)*rise((z-153)/8)*rise((205-z)/5)
 }
 function height(x,z){
  let u=U(x,z),v=VV(x,z);
@@ -64,9 +64,12 @@ function height(x,z){
  if(x<-204)grade=grade+( -12.4-grade)*rise((-204-x)/14);
  return techGrade(x,z,chipGrade(x,z,plazaGrade(x,z,terrainGrade(x,z,base+(grade-base)*weight))))
 }
-data.push([3900,'b',[[-270,73],[-244,73],[-244,178],[-270,178],[-270,73]],'비전타워',7],[3901,'b',[[-190,111],[-57,158],[-67,188],[-200,141],[-190,111]],'바이오나노연구원',6]);
-// Engineering 2 is missing from the map data; this outline is traced from the satellite image.
-data.push([3902,'b',[[-162,182],[-162,197.5],[-165.6,202.5],[-165.6,208.5],[-162,209.6],[-98,209],[-98,204],[-81,204],[-81,191],[-97,191],[-97,181],[-123,181],[-123,185],[-135,185],[-135,182],[-162,182]],'공과대학2',6]);
+data.push([3900,'b',[[-270,73],[-244,73],[-244,178],[-270,178],[-270,73]],'비전타워',7],[3901,'b',[[-183.3,95.3],[-183.6,160.5],[-165,160.5],[-164.6,95.3],[-183.3,95.3]],'바이오나노연구원',6],
+ // Outline from OpenStreetMap relation 13941209; the number of floors is an estimate.
+ [3903,'b',[[-95.9,108.7],[-99.5,118.6],[-102.8,117.4],[-105.3,124.4],[-145,110.3],[-147.3,116.9],[-162.8,111.4],[-155.9,91.9],[-146.6,92.5],[-147.5,95.1],[-143.9,96.4],[-142.4,92.1],[-95.9,108.7]],'한의과대학',5]);
+// Engineering 2 is an OpenStreetMap relation (13941207) that the extract skipped. The outline is simplified from it;
+// only the entrance recess in the north front is added.
+data.push([3902,'b',[[-171.6,175.2],[-171.6,192.6],[-173.9,192.8],[-176.2,195.2],[-176.3,198],[-174.5,200.3],[-171.8,200.9],[-169.5,199.8],[-166,202.9],[-163.8,200.8],[-104.9,200.8],[-104.9,198],[-90.5,198],[-90.5,184.5],[-104.9,184.5],[-104.9,175.2],[-132,175.2],[-132,178.6],[-144,178.6],[-144,175.2],[-171.6,175.2]],'공과대학2',6]);
 // The university's graduate school is also traced in the arts polygon.
 const artsOutline=data.find(row=>row[0]===3616)[2];
 const shared=artsOutline.findIndex(([x,z])=>x===-6.9&&z===-182.1);
@@ -222,8 +225,8 @@ const customHalls=new Map([
 for(let [id,k,p,name,levels] of buildings){
  if(id===3599){spots.push([name,-40.1,60.1,-40.1+hallS*10,60.1+hallC*10]);continue}
  const hallSpec=customHalls.get(id);
- if(id===3901||(hallSpec&&!hallSpec.generatedExterior))continue;
- let uni=id>=3575&&id<=3744,style=id==3743?2:id%4;
+ if(hallSpec&&!hallSpec.generatedExterior)continue;
+ let uni=id>=3575&&id<=3744,style=[3743,3901,3903].includes(id)?2:id%4;
  let floors=uni?({3606:4,3644:6,3743:6,3740:10,3744:12}[id]||levels):min(levels,9);
  let top=id===3644?31.3:max(...p.map(([x,z])=>height(x,z)))+floors*3.95;
  const outline=p;if(id===3644)p=centralOutline(p);

@@ -168,7 +168,7 @@ const {chromium}=require('playwright');
   for(let i=-75;i<=75;i++)for(let j=-65;j<33;j++)if(ok(i,j)){open++;if(!seen.has(key(i,j)))pockets.push([+(i*step).toFixed(1),+(j*step).toFixed(1)])}
   if(pockets.length)throw Error('Bionano pockets '+pockets.length+' '+JSON.stringify(pockets.slice(0,20)));
   for(const [u,d] of [[4,2.05],[-4,2.05],[12,2.05],[35.4,2.05],[15.5,5],[6,0],[-9,-1.5],[5.6,-6.6],[-11.4,-4.4],[20,-2],[32,-2]])if(free(...at(u,d)))throw Error('Bionano solid '+[u,d]);
-  walk([at(0,4),at(0,-4),at(0,-11.6),at(9,-11.6),at(9,-4),at(0,-4),at(-9,-9),at(0,-9),at(0,3.6),at(33,3.6),at(0,3.6),at(-28,3.6),at(0,3.6)]);
+  walk([at(0,4),at(0,-4),at(0,-11.6),at(9,-11.6),at(9,-4),at(0,-4),at(0,-9),at(-9,-9),at(0,-9),at(0,3.6),at(33,3.6),at(0,3.6),at(-28,3.6),at(0,3.6)]);
   log.push(['bionano',open])
   }
  [p.x,p.z]=[-226,155];tick(0);

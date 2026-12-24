@@ -1,4 +1,4 @@
-// College of Engineering 2. The outline agrees with OpenStreetMap relation 13941207 in size and shape; the north front follows the
+// College of Engineering 2. The outline is traced from the satellite image, the north front follows the
 // campus-map photo, and the west end, roofs and canopy follow the aerial campus VR (scene 01).
 // Heights, the south and east sides, and the first-floor layout are estimates.
 // Frame: u runs west along the north front, v points north out of the door, h is measured from 1F.

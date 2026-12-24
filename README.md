@@ -26,6 +26,7 @@
 ## 출처와 라이선스
 
 - `campus.js`, 그리고 `world.js`의 일부 건물 윤곽: [OpenStreetMap](https://www.openstreetmap.org/copyright) © OpenStreetMap contributors에서 가공한 데이터이며 [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)을 따릅니다.
+- 공과대학2의 윤곽(`world.js`, `tech.js`)은 OpenStreetMap이 아니라 위성사진(Esri World Imagery)을 보고 손으로 딴 근사치입니다. 위성사진 자체는 들어 있지 않습니다.
 - `elevation.js`: [Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/)의 N37E127 구간을 추린 값입니다. [표고 자료 출처](https://github.com/tilezen/joerd/blob/master/docs/attribution.md)
 - `three.min.js`: [Three.js](https://threejs.org/) r160, MIT 라이선스(`THREE-LICENSE.txt`)
 - `surfaces.png`, `sky.png`: 생성한 재질과 하늘 이미지

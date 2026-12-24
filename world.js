@@ -31,8 +31,18 @@ float noise(vec2 p){vec2 i=floor(p),u=fract(p);u=u*u*(3.-2.*u);return mix(mix(ha
 void main(){vec3 d=normalize(v);float h=max(d.y,0.);vec3 col=mix(vec3(.88,.95,.99),vec3(.14,.53,.91),smoothstep(0.,.84,pow(h,.65)));vec2 p=d.xz/(h+.03)*2.;float f=noise(p)*.56+noise(p*2.5)*.25+noise(p*6.)*.12+noise(p*15.)*.07;col=mix(col,vec3(1.),smoothstep(.57,.78,f)*smoothstep(.04,.25,h)*.87);gl_FragColor=vec4(col,1.);}`}),0,0,0,false);
 const clamp=(a,l,h)=>min(h,max(l,a)),rise=(n)=>clamp(n,0,1);
 
-const U=(x,z)=>(x+178.4)*.945+(z-65.2)*.327,VV=(x,z)=>(z-65.2)*.945-(x+178.4)*.327;
-function roadY(u){return -12.4*(1-rise((u+8)/137))}
+const roadAngle=-.3331,rc=cos(roadAngle),rs=sin(roadAngle);
+const U=(x,z)=>(x+178.4)*rc-(z-65.2)*rs,VV=(x,z)=>(z-65.2)*rc+(x+178.4)*rs;
+const roadAt=(u,v)=>[-178.4+u*rc+v*rs,65.2-u*rs+v*rc];
+// The road crosses over B1. Its height is independent of the B3 courtyard.
+const gateY=-2.25,gateWest=-248,gateEast=-178.4;
+const gateAxis=x=>53.3+10.7*rise((x+221.6)/28.7)+1.2*rise((x+192.9)/14.5);
+function roadY(u){return gateY*(1-rise(u/129))}
+function lawnY(u){return roadY(u)*(1-rise((u-34.5)/17))}
+function wallBarrier(x,z){
+ const u=U(x,z),v=VV(x,z);
+ return u>34.25&&u<122.75&&v> -11.05&&v< -9.7
+}
 const sr=-.334,sc=cos(sr),ss=sin(sr);
 function starXY(u,v){return [-185+sc*u+ss*v,26-ss*u+sc*v]}
 function uvStar(x,z){return [(x+185)*sc-(z-26)*ss,(x+185)*ss+(z-26)*sc]}
@@ -56,15 +66,35 @@ function techGrade(x,z,y){
  if(x< -190||x> -87||z<153||z>205)return y;
  return y+(-3.9-y)*rise((x+190)/14)*rise((-87-x)/18)*rise((z-153)/8)*rise((205-z)/5)
 }
+// Level strip under the Bionano institute, from the kerb to its east wall.
+const bioY=-2.1;
+function bioGrade(x,z,y){
+ if(x< -188||x> -160||z<88||z>163)return y;
+ return y+(bioY-y)*rise((x+188)/3)*rise((-160-x)/4)*rise((z-88)/5)*rise((163-z)/2.4)
+}
 function height(x,z){
  let u=U(x,z),v=VV(x,z);
  let base= 17*rise((-z-35)/255)+14*rise((x-22)/275)+11*rise((-z-295)/112)-10*rise((-x-140)/140)+max(0,min(1,(x-35)/170,(z+85)/120))*25;
  let weight=rise((x+300)/25)*rise((-x-18)/20)*rise((z+45)/53)*rise((200-z)/22);
- let grade=roadY(u)*(1-rise((-v-11)/3.4)*rise((u-32)/24));
+ // Keep the entire lawn level to the coping. The height change is inside the wall.
+ const back=rise((-v-16)/13);
+ let grade=roadY(u)+(lawnY(u)-roadY(u))*rise((-v-10.08)/.65);
+ grade*=1-back*rise((u-14)/20);
  if(x<-204)grade=grade+( -12.4-grade)*rise((-204-x)/14);
- return techGrade(x,z,chipGrade(x,z,plazaGrade(x,z,terrainGrade(x,z,base+(grade-base)*weight))))
+ let y=bioGrade(x,z,techGrade(x,z,chipGrade(x,z,plazaGrade(x,z,terrainGrade(x,z,base+(grade-base)*weight)))));
+ if(x>-300&&x< -160&&z>30&&z<86){
+  const d=abs(z-gateAxis(x));
+  const k=rise((15-d)/6)*rise((x+300)/14)*rise((-160-x)/10);
+  const top=roadY(u),lower=rise(min(x-gateWest,gateEast-x)/3);
+  if(d<15)y+=((top+(-6.2-top)*lower)-y)*k;
+  // Continuous B1 paving through the underpass, right up to the stair landing.
+  const walk=rise((x+247)/5)*rise((-191-x)/8)*rise((z-34)/7)*rise((77-z)/3);
+  y+=(-6.2-y)*walk;
+ }
+ return y
 }
-data.push([3900,'b',[[-270,73],[-244,73],[-244,178],[-270,178],[-270,73]],'비전타워',7],[3901,'b',[[-183.3,95.3],[-183.6,160.5],[-165,160.5],[-164.6,95.3],[-183.3,95.3]],'바이오나노연구원',6],
+data.push([3900,'b',[[-270,73],[-244,73],[-244,178],[-270,178],[-270,73]],'비전타워',7],// The front edge is the first-floor glass; the upper storeys overhang it by 2.75 m.
+ [3901,'b',[[-180.7,95.3],[-180.7,162.2],[-182.5,163],[-183.2,164.6],[-182.5,166.2],[-181,166.9],[-172.1,167],[-172.1,160.5],[-164.7,160.5],[-164.7,95.3],[-180.7,95.3]],'바이오나노연구원',5],
  // Outline from OpenStreetMap relation 13941209; the number of floors is an estimate.
  [3903,'b',[[-95.9,108.7],[-99.5,118.6],[-102.8,117.4],[-105.3,124.4],[-145,110.3],[-147.3,116.9],[-162.8,111.4],[-155.9,91.9],[-146.6,92.5],[-147.5,95.1],[-143.9,96.4],[-142.4,92.1],[-95.9,108.7]],'한의과대학',5]);
 // Engineering 2 is an OpenStreetMap relation (13941207) that the extract skipped. The outline is simplified from it;
@@ -88,10 +118,16 @@ function paint(c,mini){
  function path(p,width,color){line(c,p);c.lineWidth=width;c.strokeStyle=color;c.stroke()}
  function area(p,color){line(c,p);c.fillStyle=color;c.fill()}
  for(let [i,k,p] of paths){
+ if(!mini&&(i===3580||i===3828))continue;
  if(k=='field'||k=='square'){area(p,k=='square'?'#d9d6ca':i==3745?'#40a56b':'#c47765');continue}
  let walk=['steps','footway','path','cycleway','pedestrian'].includes(k),w=walk?3:k=='primary'?14:8;
  path(p,w+2,'#dfdcd1');path(p,w,mini?'#fff':walk?'#c9c1b5':'#717984')
  if(!walk&&!mini){c.setLineDash([4,5]);path(p,.16,'#f6e5aa');c.setLineDash([])}
+ }
+ if(!mini){
+  path([[-284,53.3],[gateWest,53.3]],14,'#b8ae9e');
+  path([[-284,53.3],[gateWest,53.3]],9.1,'#505964');
+  area([[-244,41],[-201,41],[-201,75],[-244,75]],'#d5cfc3')
  }
  area([[-50,12],[-19,23],[-52,112],[-79,102]],'#d6d4cb');
  path([[-75,99],[-60,53],[-100,39]],4,'#ece3cd');
@@ -126,9 +162,17 @@ for(let [id,k,p] of buildings){
  line(ground,p);ground.strokeStyle='rgba(15,25,46,.09)';for(let j of [2,4,7,11]){ground.lineWidth=j;ground.stroke()}
 }
 let g=new T.PlaneGeometry(1000,1000,550,550);g.rotateX(-PI/2);g.translate(140,0,-180);
-let pos=g.attributes.position;for(let j=0;j<pos.count;j++)pos.setY(j,height(pos.getX(j),pos.getZ(j)));g.computeVertexNormals();mesh(g,new T.MeshLambertMaterial({map:tex(ground),side:T.DoubleSide}),0,0,0,false);
+let pos=g.attributes.position;
+for(let j=0;j<pos.count;j++){
+ const x=pos.getX(j),z=pos.getZ(j),u=U(x,z),v=VV(x,z);
+ // Hide the coarse grid transition inside the wall, away from the sidewalk.
+ pos.setY(j,u>33&&u<124&&v>=-12.55&&v< -9?roadY(u):height(x,z))
+}
+g.computeVertexNormals();
+const groundMaterial=new T.MeshLambertMaterial({map:tex(ground),side:T.DoubleSide});
+mesh(g,groundMaterial,0,0,0,false);
 function within(x,z,p){let yes=false;for(let i=0,j=p.length-1;i<p.length;j=i++){let [a,b]=p[i],[u,v]=p[j];if((b>z)!=(v>z)&&x<(u-a)*(z-b)/(v-b)+a)yes=!yes}return yes}
-const entries=[],walls=[],doors=[],spots=[['무한대상',-76,49,-102,81],['프리덤광장',-244,123,-218,128],['스타덤광장',...starXY(0,-15),...starXY(0,15)],['대운동장',458,-453,458,-420]];
+const entries=[],walls=[],doors=[],spots=[['무한대상',-76,49,-102,72],['프리덤광장',-244,123,-218,128],['스타덤광장',...starXY(0,-15),...starXY(0,15)],['대운동장',458,-453,458,-420]];
 for(let [i,k,p,n,l] of buildings){
  if(i===3599)continue;
  let x=p.map(v=>v[0]),z=p.map(v=>v[1]);walls.push([min(...x),max(...x),min(...z),max(...z),p,i])
@@ -180,6 +224,7 @@ function entryAt(x,z){
  }
 }
 function blocked(x,z){
+ if(wallBarrier(x,z))return true;
  const e=entryAt(x,z);
  if(e){
   const [u,d]=entryLocal(e,x,z);
@@ -220,13 +265,14 @@ const customHalls=new Map([
  [3613,{build:(e,label)=>chipHall(e,label)}],
  [3614,{build:(e,label)=>enginHall(e,label)}],
  [3902,{build:(e,label)=>techHall(e,label)}],
+ [3901,{build:(e,label)=>bioHall(e,label)}],
  [3644,{build:(e,label)=>centralHall(e,label),generatedExterior:true}]
 ]);
 for(let [id,k,p,name,levels] of buildings){
  if(id===3599){spots.push([name,-40.1,60.1,-40.1+hallS*10,60.1+hallC*10]);continue}
  const hallSpec=customHalls.get(id);
  if(hallSpec&&!hallSpec.generatedExterior)continue;
- let uni=id>=3575&&id<=3744,style=[3743,3901,3903].includes(id)?2:id%4;
+ let uni=id>=3575&&id<=3744,style=[3743,3903].includes(id)?2:id%4;
  let floors=uni?({3606:4,3644:6,3743:6,3740:10,3744:12}[id]||levels):min(levels,9);
  let top=id===3644?31.3:max(...p.map(([x,z])=>height(x,z)))+floors*3.95;
  const outline=p;if(id===3644)p=centralOutline(p);

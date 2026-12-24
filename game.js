@@ -1,16 +1,31 @@
-const player={x:-115,z:65,yaw:1.435,pitch:.31,h:0,v:0,room:null,air:false};
+const player={x:-115,z:65,yaw:1.435,pitch:.31,h:0,v:0,room:null,air:false,deck:false};
 const modes=new Map(),events=new EventTarget();
 const world=window.campus={scene,cam,player,entries,doors,spots,height,blocked,events,modes,mode:'explore',travel};
 modes.set('explore',{tick(){}});
 const keys=new Set(),p=player,panel=$('panel'),surface=renderer.domElement;
 let drag=null,stickX=0,stickY=0,current=null,lastX=-999,lastZ=-999;
-function setView(air){if(p.air&&!air&&blocked(p.x,p.z)){
- let best=spots.reduce((a,b)=>hypot(a[3]-p.x,a[4]-p.z)<hypot(b[3]-p.x,b[4]-p.z)?a:b);p.x=best[3];p.z=best[4]}
+function landingBlocked(x,z){
+ return gateSurface(x,z)?gateFixture(x,z):gateFoundation(x,z)||blocked(x,z)
+}
+function setView(air){if(p.air&&!air&&(p.x!==p.takeoff?.[0]||p.z!==p.takeoff?.[1])&&landingBlocked(p.x,p.z)){
+ // Find a walkable landing in the same area before falling back to a destination.
+ for(let r=.4;r<=6&&landingBlocked(p.x,p.z);r+=.4){
+  for(let i=0;i<16;i++){
+   const x=p.x+r*cos(i*PI/8),z=p.z+r*sin(i*PI/8);
+   if(!landingBlocked(x,z)){p.x=x;p.z=z;break}
+  }
+ }
+ if(landingBlocked(p.x,p.z)){
+ let best=spots.reduce((a,b)=>hypot(a[3]-p.x,a[4]-p.z)<hypot(b[3]-p.x,b[4]-p.z)?a:b);p.x=best[3];p.z=best[4]}}
+ if(air&&!p.air)p.takeoff=[p.x,p.z];
+ if(p.air&&!air&&(p.x!==p.takeoff?.[0]||p.z!==p.takeoff?.[1])){
+  p.deck=!!gateSurface(p.x,p.z);shopDeck=false
+ }
  p.air=air;p.pitch=air?-.83:.06;$('view').innerHTML=(air?'걷기':'항공 보기')+' <kbd>V</kbd>'}
 function travel([name,x,z,a,b]){
  if(name==='가천대역'){startStation();panel.close();return}
- if(blocked(a,b))return;
- station.visible=false;p.station=false;
+ if(landingBlocked(a,b))return;
+ station.visible=false;p.station=false;shopDeck=false;p.deck=!!gateSurface(a,b);
  p.air=false;p.x=a;p.z=b;p.yaw=Math.atan2(x-a,b-z);p.v=p.h=0;p.room=null;inside.visible=false;outdoor.visible=true;setView(false);p.pitch=name==='가천관 오르막길'?.125:.17;panel.close();lastX=-999;
  events.dispatchEvent(new CustomEvent('travel',{detail:name}))
 }
@@ -36,6 +51,9 @@ function draw(c,R,X,Z,scale,large){
  if(p.station||large){
  ctx.save();ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle='#1187c9';ctx.lineWidth=3.4;ctx.setLineDash([5,5]);
  line(ctx,[[-226,155],...campusWalk]);ctx.stroke();
+ ctx.strokeStyle='#b4551b';ctx.lineWidth=2.6;ctx.setLineDash([7,3]);
+ line(ctx,[-271,-221.6,-192.9,gateEast].map(x=>[x,gateAxis(x)]).concat([roadAt(128,0)]));ctx.stroke();
+ line(ctx,[[sideRoadX,64.2],[sideRoadX,100.9]]);ctx.stroke();
  ctx.strokeStyle='#00685b';ctx.lineWidth=2.2;ctx.setLineDash([3,2]);
  for(const path of [standWalk,libraryWalk]){line(ctx,[starXY(0,0),...path]);ctx.stroke()}
  ctx.restore()
@@ -53,7 +71,7 @@ function showMap(){if(panel.open)return panel.close();keys.clear();draw($('big')
 $('big').onclick=e=>{let x=e.offsetX*1000/e.target.clientWidth-360,z=e.offsetY*1000/e.target.clientWidth-680;
  let s=spots.filter(s=>hypot(x-s[1],z-s[2])<25).sort((a,b)=>hypot(x-a[1],z-a[2])-hypot(x-b[1],z-b[2]))[0];if(s)return travel(s);
  x=clamp(x,-310,547);z=clamp(z,-630,226);
- for(let i=0;i<200;i++){let a=x+cos(i)*i*.26,b=z+sin(i)*i*.26;if(!blocked(a,b))return travel(['',a,b-1,a,b])}}
+ for(let i=0;i<200;i++){let a=x+cos(i)*i*.26,b=z+sin(i)*i*.26;if(!landingBlocked(a,b))return travel(['',a,b-1,a,b])}}
 $('mapBtn').onclick=$('radar').onclick=showMap;$('closeBtn').onclick=()=>panel.close();
 $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
 $('view').onclick=()=>{if(p.room||p.station)interact();else setView(!p.air)};
@@ -75,10 +93,12 @@ pad.onpointermove=e=>{if(!pad.hasPointerCapture(e.pointerId))return;let r=pad.ge
 pad.onlostpointercapture=()=>{stickX=stickY=0;pad.firstChild.style.transform=''};
 function free(x,z){
  if(p.station)return stationFree(x,z);
- if(!p.air&&!p.room&&(!precinctFree(x,z)||!centralFree(x,z)||!chipFree(x,z)||!enginFree(x,z)||!techFree(x,z)))return false;
+ if(!p.air&&!p.room){
+  const access=gateAccess(x,z);
+  if(access!==null)return access;
+ }
+ if(!p.air&&!p.room&&(!precinctFree(x,z)||!centralFree(x,z)||!chipFree(x,z)||!enginFree(x,z)||!techFree(x,z)||!bioFree(x,z)))return false;
  if(!p.room&&!p.air){
- let u=U(x,z),v=VV(x,z);
- if(u>43&&u<119&&abs(v+10.45)<.86)return false;
  if(x>-236.9&&x< -235.1&&z>105&&z<159&&abs((z-105)%9-4.5)<.86)return false;
  if(abs(x+226)<5.4&&z>164.5&&z<170)return false;
  }
@@ -92,14 +112,17 @@ function tick(dt){
  let speed=dt*(p.air?45:down('ShiftLeft')||down('ShiftRight')?12:5)/max(1,hypot(a,b));
  let x=p.x+speed*(a*cos(p.yaw)+b*sin(p.yaw)),z=p.z+speed*(a*sin(p.yaw)-b*cos(p.yaw));
  if(p.station&&p.x>-3&&p.x<1&&p.z< -2&&p.z> -16)z+=dt*(p.x<-1?1.45:-1.45);
- if(free(x,p.z))p.x=x;if(free(p.x,z))p.z=z;
+ const updateDeck=()=>{
+  if(p.air||p.station||p.room)return;
+  p.deck=!!gateSurface(p.x,p.z)&&(p.deck||p.x<=gateWest+.61||p.x>=gateEast-.61||p.z>=sideEnd-.61)
+ };
+ if(free(x,p.z)){p.x=x;updateDeck()}if(free(p.x,z)){p.z=z;updateDeck()}
  p.v-=15*dt;p.h=max(0,p.h+p.v*dt);if(!p.h)p.v=0;
  if(p.station&&p.z<-18.8)leaveStation();
  else if(!p.air&&!p.station&&!p.room&&p.z>=161.55&&p.z<163.8&&abs(p.x+226)<3.9){
   const offset=p.x+226,angle=p.yaw,look=p.pitch;
   startStation(true);p.x=clamp(offset,-2.78,3.76);p.yaw=angle;p.pitch=look;
  }
- $('elev').textContent=!p.room&&!p.station?'　·　약 '+Math.round(height(p.x,p.z)+surveyZero)+' m':'';
  let y=p.station?stationHeight(p.z):p.room?0:height(p.x,p.z);
  if(!p.air&&!p.station&&!p.room)y=precinctFloor(p.x,p.z,y);
  const wing=!p.air&&!p.station&&!p.room?entryAt(p.x,p.z):null;
@@ -128,6 +151,8 @@ function tick(dt){
  if(!p.air&&!p.station&&!p.room&&abs(hu)<12&&hd>=-15&&hd<7)y=.08*clamp(7-hd,0,1);
  if(lobby)y=.08+(abs(hu)>24&&abs(hu)<25.85?1.85*clamp((-hd-8.99)/3.94,0,1):0);
  updateHallDoors(hu,hd,dt,!p.air&&!p.room&&!p.station);
+ if(p.deck&&!p.air&&!p.station&&!p.room)y=gateFloor(p.x,p.z);
+ $('elev').textContent=!p.room&&!p.station?'　·　약 '+Math.round(y+surveyZero)+' m':'';
  cam.position.set(p.x,y+(p.air?102:1.75+p.h),p.z);sky.position.copy(cam.position);
  cam.rotation.set(p.pitch,-p.yaw,0,'YXZ');
  if(!p.room&&!p.station&&hypot(lastX-p.x,lastZ-p.z)>38){

@@ -158,6 +158,19 @@ const {chromium}=require('playwright');
   walk([at(0,3),at(0,-7.8),at(0,-12.8),at(9,-12.8),at(-9,-12.8),at(0,-12.8),at(0,9),at(28,9),at(-20,9),at(0,9),at(-28,6.5),at(0,9)]);
   log.push(['engineering2',open])
  }
+  {
+  const e=entries.find(q=>q.id===3901),at=(u,d)=>[e.x+e.c*u+e.s*d,e.z-e.s*u+e.c*d],step=.2;
+  p.station=p.air=p.room=false;[p.x,p.z]=at(0,5);tick(0);
+  const key=(i,j)=>i+','+j,ok=(i,j)=>Math.abs(i*step)<(j<1?12:15)&&j*step>-13&&j*step<6.5&&free(...at(i*step,j*step));
+  const seen=new Set([key(0,25)]),queue=[[0,25]];
+  while(queue.length){const [i,j]=queue.pop();for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){const k=key(i+a,j+b);if(!seen.has(k)&&ok(i+a,j+b)){seen.add(k);queue.push([i+a,j+b])}}}
+  const pockets=[];let open=0;
+  for(let i=-75;i<=75;i++)for(let j=-65;j<33;j++)if(ok(i,j)){open++;if(!seen.has(key(i,j)))pockets.push([+(i*step).toFixed(1),+(j*step).toFixed(1)])}
+  if(pockets.length)throw Error('Bionano pockets '+pockets.length+' '+JSON.stringify(pockets.slice(0,20)));
+  for(const [u,d] of [[4,2.05],[-4,2.05],[12,2.05],[35.4,2.05],[15.5,5],[6,0],[-9,-1.5],[5.6,-6.6],[-11.4,-4.4],[20,-2],[32,-2]])if(free(...at(u,d)))throw Error('Bionano solid '+[u,d]);
+  walk([at(0,4),at(0,-4),at(0,-11.6),at(9,-11.6),at(9,-4),at(0,-4),at(-9,-9),at(0,-9),at(0,3.6),at(33,3.6),at(0,3.6),at(-28,3.6),at(0,3.6)]);
+  log.push(['bionano',open])
+  }
  [p.x,p.z]=[-226,155];tick(0);
  // Freedom Plaza: climb to the upper shop walkway, return, then pass below it.
  {
@@ -175,12 +188,61 @@ const {chromium}=require('playwright');
  }
  p.yaw=PI;keys.add('KeyW');for(let i=0;i<33;i++)tick(.05);keys.clear();
  if(!p.station)throw Error('Reverse');
- log.push(['reverse',p.station,p.x,p.z]);return log
+ log.push(['reverse',p.station,p.x,p.z]);
+ const go=name=>{travel(spots.find(s=>s[0]===name));tick(0)};
+ const level=()=>cam.position.y-1.75;
+ go('정문');
+ walk([[-248,53.3],[-226,53.3]]);
+ if(!p.deck||abs(level()-gateY)>.01||free(-226,46.3))throw Error('Gate road rail');
+ const above=level();
+ walk([[-226,72.2]]);
+ if(!p.deck||abs(level()-lookoutY-.085)>.01||free(-226,74.5))throw Error('Lookout');
+ for(const [,offset] of islands)if(free(-212,gateAxis(-212)+offset))throw Error('Gate island');
+ walk([[-226,gateAxis(-226)-2],[-221.6,51.3],[-192.9,62],[sideRoadX,64.2],[sideRoadX,90]]);
+ if(p.deck||abs(level()-gateY)>.15)throw Error('Service road');
+ walk([[sideRoadX,64.2],[gateEast,65.2],roadAt(65,0)]);
+ if(p.deck||abs(level()-roadY(65))>.02)throw Error('Road connection');
+ walk([[gateEast,65.2],[-192.9,66],[-221.6,55.3],[-271,53.3]]);
+ for(const [x,z] of [[sideRoadX+5.35,77],[gateWest+2,gateAxis(gateWest)+6.9],[-212,gateAxis(-212)]]){
+  setView(true);p.x=x;p.z=z;setView(false);tick(0);
+  if(!free(p.x,p.z)||hypot(p.x-x,p.z-z)>6)throw Error('Trapped landing '+[x,z,p.x,p.z])
+ }
+ const clickMap=(x,z)=>{
+  showMap();const m=document.getElementById('big');
+  m.onclick({offsetX:(x+360)*m.clientWidth/1000,offsetY:(z+680)*m.clientWidth/1000,target:m});tick(0)
+ };
+ clickMap(-231,72.2);
+ if(!p.deck||p.z!==72.2||cos(p.yaw)>-.99)throw Error('Walkway marker');
+ clickMap(-226,120);
+ if(p.deck||p.z<100)throw Error('Plaza marker');
+ log.push(['gate landings and map',true]);
+ go('프리덤광장');
+ walk([[-226,128],[-226,53.3]]);
+ if(p.deck||abs(level()-starBase)>.05||above-level()<3.5)throw Error('Underpass');
+ setView(true);tick(0);setView(false);tick(0);
+ if(p.deck||abs(level()-starBase)>.05)throw Error('Underpass air toggle');
+ log.push(['road, underpass',above,level()]);
+ go('무한대상');
+ if(!free(p.x,p.z)||VV(p.x,p.z)>-16)throw Error('Lawn spawn');
+ for(let u=35;u<=122;u+=.5){
+  for(const v of [-16,-14,-12,-11.1]){
+   const [x,z]=roadAt(u,v);
+   if(abs(height(x,z)-lawnY(u))>.18)throw Error('Lawn dip '+[u,v,height(x,z),lawnY(u)])
+  }
+  if(free(...roadAt(u,-10.45))||abs(height(...roadAt(u,-8))-roadY(u))>.05)throw Error('Retaining wall '+u)
+ }
+ walk([roadAt(85,-17),roadAt(85,-11.4)]);
+ p.yaw=Math.atan2(rs,-rc);keys.add('KeyW');keys.add('ShiftLeft');
+ for(let j=0;j<18;j++)tick(.05);
+ keys.clear();
+ if(VV(p.x,p.z)>-11||abs(level())>.04)throw Error('Lawn edge sprint');
+ log.push(['lawn edge',level(),VV(p.x,p.z)]);
+ return log
  }).catch(err=>{console.log(err.message);errors.push(err.message);return 'walk failed'}));
  if(!process.argv.includes('--no-shots')){
  const shots=await t.evaluate(()=>[
  ...[['central',3644,20,0,.14],['centralhall',3644,-11.5,0,.2],['library',3606,1.5,0,.24],['atrium',3606,-3,-.26,.33],['lounge',3606,-10.8,-1.35,.16],['ring',3606,-10.8,1.45,.08],['ai',3743,24,0,.47]].map(([name,id,d,yaw,pitch])=>{const e=entries.find(q=>q.id===id);return [name,e.x+e.s*d,e.z+e.c*d,-e.r+yaw,pitch]}),
- ['stardom',...starXY(0,14.8),.334,.13],['stands',...starXY(-1,-9),1.57+.334+.29,.18],['vision',-216,121,-1.5,.33],['towerlobby',-246,104.5,-2.1,.2],['makerspace',-254.5,92,-.35,.04],...[['engineering2',9,14,.3,.3],['techlounge',-1,-9.5,2.2,0]].map(([name,u,d,yaw,pitch])=>{const e=entries.find(q=>q.id===3902);return [name,e.x+e.c*u+e.s*d,e.z-e.s*u+e.c*d,-e.r+yaw,pitch]}),...[['engineering',2,14,.12,.3],['enginhall',2,-1.5,-.35,0]].map(([name,u,d,yaw,pitch])=>{const e=entries.find(q=>q.id===3614);return [name,e.x+e.c*u+e.s*d,e.z-e.s*u+e.c*d,-e.r+yaw,pitch]}),...[['semiconductor',-10,19,.45,.35],['chiplounge',.3,-3.4,1.2,0]].map(([name,u,d,yaw,pitch])=>{const e=entries.find(q=>q.id===3613);return [name,e.x+e.c*u+e.s*d,e.z-e.s*u+e.c*d,-e.r+yaw,pitch]}),['freedom',-225,144,-.02,.17],['shops',-224,128,1.571,.05],['southwing',-224,122,2.9,.08],['walkway',-216.3,117,.2,.02],
+ ['stardom',...starXY(0,14.8),.334,.13],['stands',...starXY(-1,-9),1.57+.334+.29,.18],['vision',-216,121,-1.5,.33],['towerlobby',-246,104.5,-2.1,.2],['makerspace',-254.5,92,-.35,.04],['bionano',-202,152,.85,.32],['biolobby',-179.2,122,1.9,.02],...[['engineering2',9,14,.3,.3],['techlounge',-1,-9.5,2.2,0]].map(([name,u,d,yaw,pitch])=>{const e=entries.find(q=>q.id===3902);return [name,e.x+e.c*u+e.s*d,e.z-e.s*u+e.c*d,-e.r+yaw,pitch]}),...[['engineering',2,14,.12,.3],['enginhall',2,-1.5,-.35,0]].map(([name,u,d,yaw,pitch])=>{const e=entries.find(q=>q.id===3614);return [name,e.x+e.c*u+e.s*d,e.z-e.s*u+e.c*d,-e.r+yaw,pitch]}),...[['semiconductor',-10,19,.45,.35],['chiplounge',.3,-3.4,1.2,0]].map(([name,u,d,yaw,pitch])=>{const e=entries.find(q=>q.id===3613);return [name,e.x+e.c*u+e.s*d,e.z-e.s*u+e.c*d,-e.r+yaw,pitch]}),['freedom',-225,144,-.02,.17],['shops',-224,128,1.571,.05],['southwing',-224,122,2.9,.08],['walkway',-216.3,117,.2,.02],
  ['gallery',-223,114,1.88,.24],['flight',-226,102,0,.25],
  ...[3606,3743,3614,3613,3644,3620,3659].map(id=>{const e=entries.find(q=>q.id===id);return [String(id),e.x-e.s*2,e.z-e.c*2,-e.r+(id===3606?.24:.35),id===3606?.24:.1]}),
  ['station',0,7,-.24,.28],['gate',0,24,0,.08],['hall',2.2,9.5,-.02,.08],['arcade',2,9.6,-1.45,.12],['east',-2,8.5,1.5,.18],['concourse',1,1,2.6,.12],['fountain',1,7,-1.37,.24],['return',1,6,3.12,.13]]);

@@ -12,6 +12,7 @@ function stationFree(x,z){
  return x>-13.05&&x<7.2&&!(abs(x+9.1)<1.3&&z>10.85)&&hypot(x+9,z-4.6)>4.95&&!stationColumns.some(([a,b])=>hypot(x-a,z-b)<1.12)
 }
 function startStation(reverse=false){
+ p.deck=false;shopDeck=false;
  Object.assign(p,{station:true,x:0,z:reverse?-17.8:32,yaw:reverse?PI:0,pitch:reverse?-.24:.025,h:0,v:0,room:null});
  inside.visible=outdoor.visible=false;station.visible=true;setView(false);p.pitch=reverse?-.24:.025;lastX=-999;
 }

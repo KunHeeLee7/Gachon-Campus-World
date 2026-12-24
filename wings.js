@@ -1,7 +1,7 @@
 // Provisional first-floor footprints, in local metres. No inter-floor travel.
 const wingThemes={
  3900:['VISION TOWER',0x1c3a6b,'lobby'],3743:['AI  ·  CUBE',0x174f85,'digital'],
- 3613:['ARTECHNE',0x1596d4,'lobby'],3614:['ENGINEERING 1',0x394b58,'lobby'],3902:['ENGINEERING 2',0x1596d4,'lobby'],
+ 3613:['ARTECHNE',0x1596d4,'lobby'],3614:['ENGINEERING 1',0x394b58,'lobby'],3902:['ENGINEERING 2',0x1596d4,'lobby'],3901:['BIONANO',0x2b7f7a,'lobby'],
  3644:['CENTRAL LIBRARY',0x895f40,'books'],3606:['AI LIBRARY',0x2f3b42,'books'],
  3620:['GLOBAL CENTER',0x43695a,'study'],3659:['STUDENT UNION',0xb47933,'study'],
  3615:['ART & SPORT  02',0x984e53,'gallery'],3616:['ART & SPORT  01',0x354b76,'gallery'],

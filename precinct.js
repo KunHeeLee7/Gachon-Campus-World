@@ -21,6 +21,8 @@ function installStar(buffer){
 const starBinary=/*STARDOM*/null;
 const starReady=starBinary?Promise.resolve(installStar(Uint8Array.from(atob(starBinary),s=>s.charCodeAt(0)).buffer)):fetch('models/vision/stardom.glb').then(r=>r.arrayBuffer()).then(installStar);
 function precinctLabel(x,z){
+ if(!p.air&&p.deck)return gateSurface(x,z)==='road'?'정문 지상도로 · 가천관 방향':'프리덤광장 전망 통로 · 지상';
+ if(!p.air&&x> -245&&x< -199&&z>40&&z<=75)return '비전타워 · B1 보행로';
  if(x< -260||x> -156||z< -2||z>178)return '';
  const [u,v]=uvStar(x,z);
  if(u>-19&&u<22&&abs(v)<19)return '스타덤광장 · B1';

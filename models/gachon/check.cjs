@@ -44,18 +44,24 @@ try {
   if(!registered.has(Number(id)))throw Error('Missing building '+id+' '+wingThemes[id][0]);
  }
  // Baseline destinations must survive even if both the entry and its theme disappear.
- for(const id of [3575,3606,3613,3614,3615,3616,3619,3620,3643,3644,3659,3740,3743,3744,3900,3902]){
+ for(const id of [3575,3606,3613,3614,3615,3616,3619,3620,3643,3644,3659,3740,3743,3744,3900,3901,3902]){
   if(!registered.has(id))throw Error('Missing baseline building '+id);
  }
  if(windows3D.length<7||!scene.getObjectByName('TowerGlass'))throw Error('Missing reflection');
  for(let door of doors){travel(door.spot);tick(0);interact();if(!p.room)throw Error(door.name);interact()}
  const walks=[];
  for(let e of entries){
-  travel(spots.find(a=>a[0]===e.name));keys.add('KeyW');
+  const destination=spots.find(a=>a[0]===e.name);
+  travel(destination);
+  const [, , ,startX,startZ]=destination;
+  if(hypot(p.x-startX,p.z-startZ)>.01)throw Error('Travel '+e.name);
+  keys.add('KeyW');
   for(let i=0;i<41;i++)tick(.05);keys.clear();
   if(p.wing!==e)throw Error('Entrance '+e.name);walks.push([e.name,e.w,e.depth,p.wing===e,entryLocal(e,p.x,p.z)[1].toFixed(1)]);
   keys.add('KeyS');for(let i=0;i<41;i++)tick(.05);keys.clear();
-  if(p.wing||entryLocal(e,p.x,p.z)[1]<(e.id===3606?3.8:6.8))throw Error('Exit '+e.name)
+  // Reversing the same steps must return to this building's own approach point.
+  const drift=hypot(p.x-startX,p.z-startZ);
+  if(p.wing||drift>.2)throw Error('Exit '+e.name+' drift '+drift)
  }
  return {walks,results,others:doors.map(d=>d.name),panes:windows3D.length,gl:renderer.getContext().getError()}
  }));

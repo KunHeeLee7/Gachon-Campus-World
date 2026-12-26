@@ -66,7 +66,7 @@ function installHall(buffer){
 }
 const hallBinary=/*HALL_BINARY*/null;
 const hallReady=hallBinary?Promise.resolve(installHall(Uint8Array.from(atob(hallBinary),s=>s.charCodeAt(0)).buffer)):
- fetch('models/gachon/hall.glb').then(r=>r.arrayBuffer()).then(installHall);
+ loadMesh('hall','models/gachon/hall.glb').then(installHall);
 function populateHall(b,bronze,clear){
  function put(group,g,m,x,y,z,w,h,d){
   const o=new T.Mesh(g,m);o.scale.set(w,h,d);o.position.set(x,y,z);group.add(o);return o

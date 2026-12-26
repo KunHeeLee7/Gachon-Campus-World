@@ -1,16 +1,16 @@
 // Project an outdoor view onto the existing light panel at the station exit.
 const exitPanel=station.children.find(o=>o.isMesh&&o.position.z===-20.2);
-const outsideView=new T.WebGLRenderTarget(800,500);
+const outsideView=screenTarget(800,500);
 const exitCamera=new T.PerspectiveCamera();
 const exposure={value:0};
 exitPanel.material=new T.ShaderMaterial({
  uniforms:{viewImage:{value:outsideView.texture},haze:exposure},
  vertexShader:`varying vec4 coord;
  void main(){coord=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position=coord;}`,
- fragmentShader:`varying vec4 coord;uniform sampler2D viewImage;uniform float haze;
+ fragmentShader:decodeScreen+`varying vec4 coord;uniform sampler2D viewImage;uniform float haze;
  void main(){
  vec2 uv=coord.xy/coord.w*.5+.5;
- vec3 image=texture2D(viewImage,uv).rgb;
+ vec3 image=screenColor(texture2D(viewImage,uv).rgb);
  gl_FragColor=vec4(mix(image*1.08,vec3(.88,.935,1.),haze),1.);
  #include <colorspace_fragment>
  }`
@@ -27,10 +27,7 @@ function renderPassage(){
  // Keep the same direction as the player while the portal fills the viewport.
  station.visible=false;outdoor.visible=true;
  sky.position.copy(exitCamera.position);
- const pending=renderer.shadowMap.needsUpdate;
- renderer.shadowMap.needsUpdate=false;
- renderer.setRenderTarget(outsideView);renderer.render(scene,exitCamera);renderer.setRenderTarget(null);
- renderer.shadowMap.needsUpdate=pending;
+ renderView(outsideView,exitCamera);
  station.visible=true;outdoor.visible=false;sky.position.copy(cam.position);
 }
 function blendScene(){

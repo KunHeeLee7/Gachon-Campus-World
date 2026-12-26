@@ -17,7 +17,8 @@ function frameAt(x,y,z,r){
  return (u,h,v,w,H,d,c,g,roll)=>part(x+u*cos(r)+v*sin(r),y+h,z-u*sin(r)+v*cos(r),w,H,d,c,r,g,roll)
 }
 function panes(x,y,z,w,h,r,green=false){
- let c=canvas(1024,768),grad=c.createLinearGradient(0,0,0,768);
+ const c=canvas(768,576);c.scale(.75,.75);
+ const grad=c.createLinearGradient(0,0,0,768);
  [green?'#418696':'#719ac5',green?'#87b4b6':'#abc6d9',green?'#21535c':'#526d80','#243e4a'].forEach((color,i)=>grad.addColorStop([0,.44,.83,1][i],color));
  c.fillStyle=grad;c.fillRect(0,0,1024,768);
  let nx=Math.round(w/1.55),ny=Math.ceil(h/2.05),a=1024/nx,b=768/ny;
@@ -52,7 +53,7 @@ function panes(x,y,z,w,h,r,green=false){
  F(i-.375+.25*k,y+.038+tilt*(-.375+.25*k),-7.73,.242,.042,3.53,k%2?0xb77952:0xb16b4b,cube,tilt);
  F(i-.375+.25*k,y+.04+tilt*(-.375+.25*k),-7.7,.24,.06,.31,0xffc934,cube,tilt);
  }
- 
+
  for(let j of [-1,1]){
  F(i,y+.073,j*5.77,1.02,.18,.36,0xc2bebe,cube,tilt);
  if(i%10==0){

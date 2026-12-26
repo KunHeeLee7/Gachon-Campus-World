@@ -34,12 +34,18 @@ function projectPhotos(){
  }
  view.putImageData(data,0,0);
  const satellite=tex(view),satUV=new T.Vector4(.36,.32,.001,-.001);
+ const bays=canvas(vt.canvas.width,1536);
+ for(let j=0;j<3;j++)bays.drawImage((j?lower:vt).canvas,0,j*512,bays.canvas.width,512);
+ const hallGlass=tex(main),visionGlass=tex(bays);
+ hallGlass.wrapS=hallGlass.wrapT=visionGlass.wrapS=T.RepeatWrapping;
  outdoor.traverse(o=>{
   const facade=o.userData.facade;
   if(facade&&facade.kind!=='other'){
-   const hallWall=facade.kind==='hall',target=canvas(2048,1536),count=hallWall?3:Math.max(2,Math.round(facade.w/8.1)),rows=hallWall?7:3,W=2048/count,H=1536/rows;
-   for(let j=0;j<rows;j++)for(let i=0;i<count;i++)target.drawImage((hallWall?main:j===0?vt:lower).canvas,i*W,j*H,W+1,H+1);
-   const old=o.material.map;o.material.map=tex(target);old.dispose();o.material.needsUpdate=true
+   const hallWall=facade.kind==='hall',count=hallWall?3:Math.max(2,Math.round(facade.w/8.1));
+   const uv=o.geometry.attributes.uv;
+   for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*count,uv.getY(i)*(hallWall?7:1));
+   uv.needsUpdate=true;
+   const old=o.material.map;o.material.map=hallWall?hallGlass:visionGlass;old.dispose();o.material.needsUpdate=true
   }
   if(o.isMesh&&o.geometry.type==='PlaneGeometry'&&o.position.y===55.45)o.visible=false
  });

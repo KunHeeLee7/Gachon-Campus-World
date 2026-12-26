@@ -19,22 +19,39 @@ function instance(g,x,y,z,w,h,d,c,r=0){
  dummy.position.set(x,y,z);dummy.rotation.y=r;dummy.scale.set(w,h,d);dummy.updateMatrix();batches.get(g).push([dummy.matrix.clone(),new T.Color(c)])
 }
 const crown=new T.DodecahedronGeometry(1,0),trunk=new T.CylinderGeometry(.65,1,1,7);
+// Paved places keep clear of trees. The random sequence still advances, so every other tree stays where it was.
+// Entrances as they were when the trees were laid out. Planting still runs against them, so moving a door moves no other tree.
+const planted=[[3575,-200.05,194.95,1.56481,7,9],[3615,7.94,-74.584,2.88768,7,9],[3616,-121.45,-134.65,-1.32729,11,13],[3619,7.2,-176.15,.21389,7,9],[3620,-273.45,-104.25,-1.56506,11,13],[3643,158.15,-116.5,-2.71401,11,13],[3659,391.75,-247.6,2.28926,11,13],[3740,447,-587.55,.09295,11,13],[3743,305.75,-474.75,-2.76738,11,13],[3744,286.35,-533.25,.37458,11,13]];
+const doorways=[...entries];
+{
+ const old=new Map(planted.map(([id,x,z,r,w,depth])=>[id,{id,x,z,c:cos(r),s:sin(r),r,w,depth,blocks:[]}]));
+ entries.splice(0,entries.length,...doorways.map(e=>old.get(e.id)||e))
+}
+function paved(x,z){
+ if(doorways.some(e=>{const [u,d]=entryLocal(e,x,z);return shells.has(e.id)&&abs(u)<e.w+3&&d<9&&d> -e.depth-3}))return true;
+ {const [s,v]=unionLocal(x,z);if(s>10&&s<32&&v> -17&&v<13)return true}
+ {const s=(x-318.1)*.9309-(z+479.6)*.3654,v=(318.1-x)*.3654-(z+479.6)*.9309;if(s> -8&&s<58&&v> -3&&v<20)return true}
+ const [u,v]=uvStar(x,z);if(u> -46&&u<92&&v> -51&&v<24)return true;
+ const [a,d]=eduLocal(x,z);return abs(a)<14&&d> -1&&d<26||inCourt(x,z)||hypot(x-329,z+492)<9
+}
 function tree(x,z,h){
  if(entries.some(e=>{const [u,d]=entryLocal(e,x,z);return abs(u)<e.w+5&&d<(e.id===3644?26:7)&&d> -e.depth-5}))return;
- shade(x+1,z-.6,h*.68,h*.49,.48);let y=height(x,z),col=[0x4f943e,0x619f40,0x85b33b,0x357949,0x63954b][Math.floor(rand()*5)];
- instance(trunk,x,y+h*.28,z,.035*h,h*.6,h*.035,0x715947);
+ const hide=paved(x,z);if(!hide)shade(x+1,z-.6,h*.68,h*.49,.48);let y=height(x,z),col=[0x4f943e,0x619f40,0x85b33b,0x357949,0x63954b][Math.floor(rand()*5)];
+ if(!hide)instance(trunk,x,y+h*.28,z,.035*h,h*.6,h*.035,0x715947);
  for(let i=0;i<5;i++){
  let a=i*2.4,b=i?h*.22:0,k=h*(.24+rand()*.13);
- instance(crown,x+b*cos(a),y+h*(i?.67:.88),z+b*sin(a),k,k*1.14,k,new T.Color(col).multiplyScalar(i?.75+rand()*.35:1.2),a)}
+ const tint=new T.Color(col).multiplyScalar(i?.75+rand()*.35:1.2);if(!hide)instance(crown,x+b*cos(a),y+h*(i?.67:.88),z+b*sin(a),k,k*1.14,k,tint,a)}
 }
 for(let i=0;i<4700;i++){
  let x=rand()*925-340,z=rand()*920-660;
  if(x>-275&&x<14&&z>-143&&z<205)continue;
- let j=4*(Math.floor((x+360)*4.096)+4096*Math.floor((z+680)*4.096));if(pixels[j+1]-pixels[j]<33||blocked(x,z)||doors.some(d=>hypot(x-d.x,z-d.z)<12))continue;
+ let j=4*(Math.floor((x+360)*4.096)+4096*Math.floor((z+680)*4.096));if(pixels[j+1]-pixels[j]<33||blocked(x,z)||inCourt(x,z)||doors.some(d=>hypot(x-d.x,z-d.z)<12))continue;
  tree(x,z,4+rand()*8)
 }
+entries.splice(0,entries.length,...doorways);
+mask=pixels=null; // 64 MB of ground colours, only needed for planting.
 for(let i=0;i<12;i++){
- let x=-195+13*i,z=-19+.33*(x+195);if(!blocked(x,z))tree(x,z,7+rand()*3)
+ let x=-195+13*i,z=-19+.33*(x+195);if(!blocked(x,z)&&!paved(x,z))tree(x,z,7+rand()*3)
 }
 for(let j of [-1,1]){
  let x=458+3.66*j,z=-453+42.85*j;
@@ -52,7 +69,7 @@ for(let [geo,items] of batches){
 spots.push(['정문',-265,53,-271,53]);
 for(let j=0;j<8;j++){
  let x=-105+5.5*j,z=17+.35*(x+105);
- if(!blocked(x,z))box(x,.46,z,4.9,.95,1.4,0x559031,-.33)
+ if(!blocked(x,z)&&!paved(x,z))box(x,.46,z,4.9,.95,1.4,0x559031,-.33)
 }
 root=inside;
 box(0,-.12,0,26,.24,28,0xd1c5ac);box(0,4.6,0,26,.2,28,0xfdfbfa);

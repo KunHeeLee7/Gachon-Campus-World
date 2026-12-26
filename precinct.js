@@ -19,7 +19,13 @@ function installStar(buffer){
  renderer.shadowMap.needsUpdate=true
 }
 const starBinary=/*STARDOM*/null;
-const starReady=starBinary?Promise.resolve(installStar(Uint8Array.from(atob(starBinary),s=>s.charCodeAt(0)).buffer)):fetch('models/vision/stardom.glb').then(r=>r.arrayBuffer()).then(installStar);
+let fullStar=!!starBinary||typeof DecompressionStream!=='function';
+const starReady=starBinary?Promise.resolve(installStar(Uint8Array.from(atob(starBinary),s=>s.charCodeAt(0)).buffer)):loadMesh('star-base').catch(async()=>{
+ fullStar=true;
+ const r=await fetch('models/vision/stardom.glb');
+ if(!r.ok)throw Error('Stardom model unavailable');
+ return r.arrayBuffer()
+}).then(installStar);
 function precinctLabel(x,z){
  if(!p.air&&p.deck)return gateSurface(x,z)==='road'?'정문 지상도로 · 가천관 방향':'프리덤광장 전망 통로 · 지상';
  if(!p.air&&x> -245&&x< -199&&z>40&&z<=75)return '비전타워 · B1 보행로';
@@ -59,7 +65,7 @@ function precinctFree(x,z){
  }
  if(u< -16.34&&v<9&&v> -18)return false;
  if(abs(u+15.91)<.69&&abs(v-(-15+6*Math.round((v+15)/6)))<.69&&v<=9.6)return false;
- if(v< -16.85||v>17.62&&u> -9&&abs(u)>1.7)return false;
+ if(v< -16.85&&u<18.4&&abs(u)>5.7||v>17.62&&u> -9&&abs(u)>1.7)return false;
  if(abs(u+14.59)<1.42&&[-10,-4,2,8].some(q=>abs(v-q)<1.65))return false;
  if([-11,-5,2.95].some(q=>abs(q-u)<1.26)&&[-12,-6,0,6,12].some(q=>abs(q-v)<1.31))return false;
  return true
@@ -107,7 +113,6 @@ function plazaPavers(width,depth,x,y,z,angle,bright=false){
  for(const q of [-12,12]){
   f(q,3.54,-18.71,11.9,7,3.2,stone);wall(q,-17.04,11.88,6.7,0)
  }
- for(let i=0;i<9;i++)f(0,.1+i*.16,-17.5-i*.42,11.95,.19,.424,stone);
  plate('학생극장     STUDENT THEATER',-11.5,3.45,-16.93,6.8);
  f(0,5.56,18.9,37,1.2,2.4,stone);
  for(const i of [-14,-8,-2,5,12,17])f(i,2.6,18.64,.33,5.2,.33,white,cylinder);

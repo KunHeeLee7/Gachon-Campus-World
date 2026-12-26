@@ -5,9 +5,9 @@ modes.set('explore',{tick(){}});
 const keys=new Set(),p=player,panel=$('panel'),surface=renderer.domElement;
 let drag=null,stickX=0,stickY=0,current=null,lastX=-999,lastZ=-999;
 function landingBlocked(x,z){
- return gateSurface(x,z)?gateFixture(x,z):gateFoundation(x,z)||blocked(x,z)
+ return gateSurface(x,z)?gateFixture(x,z):gateFoundation(x,z)||blocked(x,z)||!terraceFree(x,z)||!hallsFree(x,z)
 }
-function setView(air){if(p.air&&!air&&(p.x!==p.takeoff?.[0]||p.z!==p.takeoff?.[1])&&landingBlocked(p.x,p.z)){
+function setView(air){arrived=true;if(p.air&&!air&&(p.x!==p.takeoff?.[0]||p.z!==p.takeoff?.[1])&&landingBlocked(p.x,p.z)){
  // Find a walkable landing in the same area before falling back to a destination.
  for(let r=.4;r<=6&&landingBlocked(p.x,p.z);r+=.4){
   for(let i=0;i<16;i++){
@@ -34,7 +34,7 @@ function interact(){
  if(current===portal){startStation(true);return}
  if(p.room){travel(p.room.spot);return}
  if(!current)return;
- p.room=current;furnish(current.name);p.x=0;p.z=9.6;p.yaw=0;p.pitch=0;p.h=p.v=0;outdoor.visible=false;inside.visible=true;
+ arrived=true;p.room=current;furnish(current.name);p.x=0;p.z=9.6;p.yaw=0;p.pitch=0;p.h=p.v=0;outdoor.visible=false;inside.visible=true;
  if(titleSign){inside.remove(titleSign);titleSign.material.map.dispose();titleSign.material.dispose();titleSign.geometry.dispose()}
  root=inside;titleSign=sign(p.room.name+'   1F',0,2.45,2.17,4,0,'white','#0b589c');root=outdoor;
  events.dispatchEvent(new CustomEvent('enter',{detail:current.name}))
@@ -43,7 +43,7 @@ $('action').onclick=interact;
 let photoMap=false;
 $('satBtn').onclick=()=>{
  if(!window.ortho)return;
- photoMap=!photoMap;$('satBtn').textContent=photoMap?'일반 지도':'위성사진';
+ photoMap=!photoMap;if(photoMap)loadSatellite();$('satBtn').textContent=photoMap?'일반 지도':'위성사진';
  draw($('big'),500,140,-180,1,true)
 }
 function draw(c,R,X,Z,scale,large){
@@ -97,7 +97,7 @@ function free(x,z){
   const access=gateAccess(x,z);
   if(access!==null)return access;
  }
- if(!p.air&&!p.room&&(!precinctFree(x,z)||!centralFree(x,z)||!chipFree(x,z)||!enginFree(x,z)||!techFree(x,z)||!bioFree(x,z)))return false;
+ if(!p.air&&!p.room&&(!precinctFree(x,z)||!centralFree(x,z)||!chipFree(x,z)||!enginFree(x,z)||!techFree(x,z)||!bioFree(x,z)||!korFree(x,z)||!hallsFree(x,z)||!terraceFree(x,z)))return false;
  if(!p.room&&!p.air){
  if(x>-236.9&&x< -235.1&&z>105&&z<159&&abs((z-105)%9-4.5)<.86)return false;
  if(abs(x+226)<5.4&&z>164.5&&z<170)return false;
@@ -106,6 +106,24 @@ function free(x,z){
  return x>-327&&x<565&&z>-650&&z<245&&(p.air||(!blocked(x,z)&&!blocked(x+.27,z)&&!blocked(x-.27,z)&&!blocked(x,z+.27)&&!blocked(x,z-.27)))
 }
 const down=k=>+keys.has(k);
+// One lamp serves whichever building is nearby. Changing the number of lights would recompile every material.
+const roomLamp=new T.PointLight(0xffffff,0);outdoor.add(roomLamp);
+const lampPlaces=[];
+function registerLamp(e){
+ const light=e.lamp,position=light.getWorldPosition(new V());light.removeFromParent();
+ lampPlaces.push({e,light,position,reach:max(e.w,e.depth)+8})
+}
+function lightRoom(){
+ let best=null,near=1;
+ for(const q of lampPlaces){const k=hypot(p.x-q.e.x,p.z-q.e.z)/q.reach;if(k<near){near=k;best=q}}
+ if(!best){roomLamp.intensity=0;return}
+ const {color,intensity,distance,decay}=best.light;
+ roomLamp.color.copy(color);Object.assign(roomLamp,{intensity,distance,decay});roomLamp.position.copy(best.position)
+}
+function setHudText(node,value){
+ if(node.textContent!==value)node.textContent=value
+}
+let radarTime=-Infinity;
 function tick(dt){
  let a=down('KeyD')-down('KeyA')+stickX,b=down('KeyW')-down('KeyS')-stickY;
  p.yaw+=(down('ArrowRight')-down('ArrowLeft'))*dt*1.9;p.pitch=clamp(p.pitch+(down('ArrowUp')-down('ArrowDown'))*dt*1.4,-1.54,1.43);
@@ -124,15 +142,18 @@ function tick(dt){
   startStation(true);p.x=clamp(offset,-2.78,3.76);p.yaw=angle;p.pitch=look;
  }
  let y=p.station?stationHeight(p.z):p.room?0:height(p.x,p.z);
- if(!p.air&&!p.station&&!p.room)y=precinctFloor(p.x,p.z,y);
+ if(!p.air&&!p.station&&!p.room)y=approachFloor(p.x,p.z,terraceFloor(p.x,p.z,precinctFloor(p.x,p.z,y)));
  const wing=!p.air&&!p.station&&!p.room?entryAt(p.x,p.z):null;
- for(const e of entries)if(e.lamp)e.lamp.visible=!p.station&&hypot(p.x-e.x,p.z-e.z)<max(e.w,e.depth)+8;
+ updateRooms();
+ lightRoom();
  if(wing)y=wing.y+.09;
  else if(!p.air&&!p.station&&!p.room){
   for(const e of entries){
    if(abs(e.x-p.x)>20||abs(e.z-p.z)>20)continue;
    const [u,d]=entryLocal(e,p.x,p.z);
-   if(d>.24&&d<3&&abs(u)<e.w)y+=(e.y+.09-y)*(1-rise((d-.24)/2.76))
+   // Portals stand on slopes, so their landing also runs out sideways.
+   const side=e.reach?rise((e.w+2.5-abs(u))/2.5):abs(u)<e.w;
+   if(d>.24&&d<3&&side)y+=(e.y+.09-y)*(1-rise((d-.24)/2.76))*side
   }
  }
  if(!wing&&!p.air&&!p.station&&!p.room)y=enginFloor(p.x,p.z,centralFloor(p.x,p.z,y));
@@ -152,7 +173,7 @@ function tick(dt){
  if(lobby)y=.08+(abs(hu)>24&&abs(hu)<25.85?1.85*clamp((-hd-8.99)/3.94,0,1):0);
  updateHallDoors(hu,hd,dt,!p.air&&!p.room&&!p.station);
  if(p.deck&&!p.air&&!p.station&&!p.room)y=gateFloor(p.x,p.z);
- $('elev').textContent=!p.room&&!p.station?'　·　약 '+Math.round(y+surveyZero)+' m':'';
+ setHudText($('elev'),!p.room&&!p.station?'　·　약 '+Math.round(y+surveyZero)+' m':'');
  cam.position.set(p.x,y+(p.air?102:1.75+p.h),p.z);sky.position.copy(cam.position);
  cam.rotation.set(p.pitch,-p.yaw,0,'YXZ');
  if(!p.room&&!p.station&&hypot(lastX-p.x,lastZ-p.z)>38){
@@ -160,11 +181,87 @@ function tick(dt){
  }
  if(p.room||p.station){sun.target.position.set(0,0,0);sun.position.set(-115,175,81)}
  current=p.station?(p.z<-14?portal:null):!p.room&&!p.air&&hypot(p.x+226,p.z-161)<5.8?portal:p.room?(p.z>10&&abs(p.x)<4?p.room:null):!p.air&&doors.find(d=>hypot(p.x-d.x,p.z-d.z)<6);
- $('action').hidden=!current;if(current)$('action').textContent=p.station?'E　비전타워 광장으로':p.room?'E　밖으로 나가기':'E　'+current.name+' 입장';
- $('view').firstChild.textContent=p.room||p.station?'밖으로':p.air?'걷기 ':'항공 보기 ';
+ if($('action').hidden===!!current)$('action').hidden=!current;if(current)setHudText($('action'),p.station?'E　비전타워 광장으로':p.room?'E　밖으로 나가기':'E　'+current.name+' 입장');
+ setHudText($('view').firstChild,p.room||p.station?'밖으로':p.air?'걷기 ':'항공 보기 ');
  let near=spots.reduce((a,s)=>hypot(p.x-s[1],p.z-s[2])<hypot(p.x-a[1],p.z-a[2])?s:a);
- $('place').textContent=wing?wing.name+(wing.id===3606?' · B1 자작나무 라운지':wing.id===3900?(entryLocal(wing,p.x,p.z)[0]>6?' · 메이커스페이스':' · B3 로비'):' · 1F'):lobby?'가천관 · 1F '+hallZone(hu,hd):!p.air&&!p.room&&!p.station&&abs(hu)<12&&hd>=.17&&hd<11?'가천관 · 걸어서 입장':p.station?(p.z>13?'가천대역 전용통로':'지하 분수광장'):p.room?p.room.name+' · 1F':precinctLabel(p.x,p.z)|| (abs(VV(p.x,p.z))<10&&U(p.x,p.z)>0&&U(p.x,p.z)<134?'가천관 오르막길':p.x< -205&&p.z>89&&p.z<176?'비전타워 광장':hypot(p.x-near[1],p.z-near[2])>90?'캠퍼스 산책로':near[0]==='무한대상'||p.x>-118&&p.x<-54&&p.z>18&&p.z<96&& !current?'가천관 앞 잔디광장':near[0]);
+ setHudText($('place'),wing?wing.name+(wing.id===3606?' · B1 자작나무 라운지':wing.id===3900?(entryLocal(wing,p.x,p.z)[0]>6?' · 메이커스페이스':' · B3 로비'):' · '+(wing.floor||'1F')):lobby?'가천관 · 1F '+hallZone(hu,hd):!p.air&&!p.room&&!p.station&&abs(hu)<12&&hd>=.17&&hd<11?'가천관 · 걸어서 입장':p.station?(p.z>13?'가천대역 전용통로':'지하 분수광장'):p.room?p.room.name+' · 1F':approachLabel(p.x,p.z)||precinctLabel(p.x,p.z)|| (abs(VV(p.x,p.z))<10&&U(p.x,p.z)>0&&U(p.x,p.z)<134?'가천관 오르막길':p.x< -205&&p.z>89&&p.z<176?'비전타워 광장':hypot(p.x-near[1],p.z-near[2])>90?'캠퍼스 산책로':near[0]==='무한대상'||p.x>-118&&p.x<-54&&p.z>18&&p.z<96&& !current?'가천관 앞 잔디광장':near[0]));
+ // Radar is independent of the 3D camera's frame cadence.
+ if(arrived||performance.now()-radarTime>=50){
+ radarTime=performance.now();
  draw($('radar'),180,p.station?-226:p.room?.x??p.x,p.station?161+p.z*.42:p.room?.z??p.z,p.air?.78:1.9,false);
+ }
  if(p.station)animateStation(dt);modes.get(world.mode).tick(dt,world)
 }
-let last=performance.now();function frame(now){let dt=min(.05,(now-last)/1000);last=now;if(!panel.open)tick(dt);blendScene();reflectScene();renderer.render(scene,cam);requestAnimationFrame(frame)}frame(last);
+let last=0,still=false;
+function frame(now){
+ let dt=min(.05,(now-last)/1000);last=now;
+ // The world is paused behind the map, so its last picture stays on screen.
+ if(!panel.open||!still){
+  if(!panel.open){adaptQuality(now,now-frameStamp);tick(dt)}
+  frameStamp=now;
+  if(arrived)uploadView(cam);
+  blendScene();reflectScene();renderCampus();
+  if(arrived)prevWall=null; // Redraw the reflection once the new shadows exist.
+  arrived=false
+ }
+ still=panel.open;requestAnimationFrame(frame)
+}
+addEventListener('resize',()=>still=false);
+// Textures sent to the GPU in one burst leave their transfer buffers allocated for good, several times the size
+// of the textures. After a jump to a new place, upload what is in view one by one instead of during the draw.
+let arrived=true;
+const onGPU=t=>!!renderer.properties.get(t).__webglTexture,pixel=new Uint8Array(4);
+const sync=()=>{const gl=renderer.getContext();gl.finish();gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel)};
+let pendingPixels=0;
+function upload(t){
+ if(!t?.isTexture||t.isRenderTargetTexture||t.isFramebufferTexture||t.mapping!==T.UVMapping||onGPU(t))return;
+ // Bound transfer buffers without forcing a synchronous readback for every label.
+ const image=t.image,pixels=(image?.width||1)*(image?.height||1);
+ renderer.initTexture(t);pendingPixels+=pixels;
+ if(pendingPixels>=1048576){sync();pendingPixels=0}
+}
+function uploadView(camera){
+ camera.updateMatrixWorld();
+ const view=new T.Frustum().setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+ scene.updateMatrixWorld();
+ scene.traverseVisible(o=>{
+  if(!o.isMesh||!o.material.map&&!o.material.emissiveMap||o.frustumCulled&&!view.intersectsObject(o))return;
+  upload(o.material.map);upload(o.material.emissiveMap)
+ })
+}
+// The 4096 px ground is copied in strips for the same reason.
+async function uploadGround(){
+ const c=ground.canvas,W=c.width,H=128,strip=canvas(W,H),from=new T.CanvasTexture(strip.canvas),at=new T.Vector2();
+ for(let y=0;y<W;y+=H){
+  strip.drawImage(c,0,-y);at.y=W-y-H;groundMap.generateMipmaps=y+H===W;
+  renderer.copyTextureToTexture(at,from,groundMap);if((y/H)%4===3)await new Promise(r=>setTimeout(r))
+ }
+ groundMap.generateMipmaps=false;c.width=c.height=strip.canvas.width=0
+}
+// Canvases are gone after upload, so a lost GPU context is recovered by reloading at the same place.
+surface.addEventListener('webglcontextrestored',()=>{
+ try{sessionStorage.setItem('place',JSON.stringify([p.x,p.z,p.yaw,p.pitch,p.station]))}catch(e){}
+ location.reload()
+});
+async function resume(){
+ try{
+  const saved=JSON.parse(sessionStorage.getItem('place'));sessionStorage.removeItem('place');
+  if(!saved)return;const [x,z,yaw,pitch,below]=saved;
+  // On the web a room may still be downloading.
+  for(let n=0,e=below?null:entryAt(x,z);e&&!e.hasCollisionPlan&&n<60;n++){e.ensureRoom();await new Promise(r=>setTimeout(r,100))}
+  if(below)startStation();else if(!landingBlocked(x,z))travel(['',x,z-1,x,z]);else return;
+  Object.assign(p,{yaw,pitch})
+ }catch(e){}
+}
+// Nothing is drawn until the finished materials exist, so each shader is compiled once and in parallel.
+textureReady.then(async()=>{
+ joinStatic(outdoor,90,[rotor,...hallLeaves.map(l=>l.pivot.group)]);
+ for(const o of [inside,...Object.values(types)])joinStatic(o,90,o===inside?Object.values(types):[]);
+ initStreaming();
+ const later=[inside,station];later.forEach(o=>scene.remove(o));
+ const compiling=renderer.compileAsync(scene,cam).catch(e=>console.error(e));
+ for(const t of baseTextures)upload(t);
+ await Promise.all([uploadGround(),compiling]);
+ scene.add(...later);await resume();$('boot').remove();
+ last=performance.now();frame(last);window.photoReady=true
+});

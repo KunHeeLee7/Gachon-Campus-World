@@ -44,8 +44,16 @@ try {
   if(!registered.has(Number(id)))throw Error('Missing building '+id+' '+wingThemes[id][0]);
  }
  // Baseline destinations must survive even if both the entry and its theme disappear.
- for(const id of [3575,3606,3613,3614,3615,3616,3619,3620,3643,3644,3659,3740,3743,3744,3900,3901,3902]){
+ for(const id of [3575,3606,3613,3614,3615,3616,3619,3620,3643,3644,3659,3740,3743,3744,3900,3901,3902,3903]){
   if(!registered.has(id))throw Error('Missing baseline building '+id);
+ }
+ // Exteriors from halls.js: every building has its entrance, and no hillside shows through a roof.
+ if(shells.size!==10)throw Error('Shell count '+shells.size);
+ for(const [id,{p:outline,top,e}] of shells){
+  if(!e||e.id!==id)throw Error('Shell entrance '+id);
+  const xs=outline.map(q=>q[0]),zs=outline.map(q=>q[1]);
+  for(let x=Math.min(...xs);x<Math.max(...xs);x+=4)for(let z=Math.min(...zs);z<Math.max(...zs);z+=4)if(within(x,z,outline)&&height(x,z)>top-1)throw Error('Ground above roof '+id+' '+[x,z,height(x,z),top].map(Math.round));
+  for(let d=.5;d<(e.reach||7);d+=.25)if(!free(e.x+e.s*d,e.z+e.c*d))throw Error('Blocked approach '+id+' '+d)
  }
  if(windows3D.length<7||!scene.getObjectByName('TowerGlass'))throw Error('Missing reflection');
  for(let door of doors){travel(door.spot);tick(0);interact();if(!p.room)throw Error(door.name);interact()}
@@ -63,7 +71,8 @@ try {
   const drift=hypot(p.x-startX,p.z-startZ);
   if(p.wing||drift>.2)throw Error('Exit '+e.name+' drift '+drift)
  }
- return {walks,results,others:doors.map(d=>d.name),panes:windows3D.length,gl:renderer.getContext().getError()}
+ const gl=renderer.getContext().getError();if(gl)throw Error('WebGL error '+gl);
+ return {walks,results,others:doors.map(d=>d.name),panes:windows3D.length,gl}
  }));
  if(!process.argv.includes('--no-shots')){
  for(let [name,x,d,yaw,pitch] of [['front',17,64,1.646,.344],['entry',0,15,1.905,.1],['lobby',0,-7.1,1.905,.23],['out',0,-8,1.905-Math.PI,.14],

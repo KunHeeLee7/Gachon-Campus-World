@@ -1,7 +1,7 @@
 /* Details arranged in each building's entrance coordinate frame. */
 function fitOut(e,block,label,place){
  const {id,w,depth:D,group}=e;
- const coal=0x27333c,wood=0xbe9367,cream=0xf0ede6,azure=0x2474a0;
+ const coal=0x27333c,wood=0xbe9367,cream=0xf0ede6;
  const put=(g,m,x,h,z,rz=0)=>{
   const o=new T.Mesh(g,m);o.position.set(x,h,z);o.rotation.z=rz;group.add(o);return o
  };
@@ -9,25 +9,6 @@ function fitOut(e,block,label,place){
  const paint=c=>new T.MeshLambertMaterial({color:c});
  function rod(x,y,z,r,h,c,tilt=0){
   const o=put(cylinder,paint(c),x,y,z,tilt);o.scale.set(r,h,r);return o
- }
- function desk(x,z,side,width=2.35){
-  block(x,.84,z,width,.085,1.22,0xe1bd81,true);
-  for(let j of [-1,1])for(let k of [-1,1]){
-   block(x+j*(width/2-.15),.46,z+k*.5,.06,.78,.06,coal);
-   let a=x+j*.61,b=z+k*.94;
-   block(a,.48,b,.49,.095,.48,side,true);block(a,.74,b+k*.21,.49,.46,.07,side);
-   for(let v of [-1,1])block(a+.19*v,.28,b,.046,.38,.42,coal)
-  }
- }
- function stack(x,z,rows=5){
-  block(x,1.27,z,2.32,2.44,.4,wood,true);
-  for(let i=0;i<rows;i++){
-   block(x,.22+.46*i,z+.3,2.31,.048,.33,0x805b42);
-   for(let j=0;j<22;j++){
-    const h=.27+.115*(.5+.5*cos(j*43+i));
-    block(x-1.06+j*.1,.247+.46*i+h/2,z+.27,.088,h,.205,[0x994536,cream,coal,0x467376,0xcda754,0x617592][(i*7+j*11)%6])
-   }
-  }
  }
  function greenery(x,z){
   rod(x,.41,z,.32,.65,0xe2d8c9);e.blocks.push([x,z,.61,.61]);
@@ -39,54 +20,44 @@ function fitOut(e,block,label,place){
  }
  // Individual public-space cues within the provisional entrance footprints.
  if(id===3743){
-  for(let i=0;i<23;i++){
-   const u=(i-11)*.32;
-   block(u,2.02,-D+.28,.16,3.88,.22,0x242d38);
-   place(u,2.03+.63*sin(i*.56),-D+.405,.057,.47+.86*abs(cos(i*1.77)),.035,0x65e7f2)
+  // Grey stone walls and a grid of small ceiling lights, as in the school's photo of the lobby. Counters and rooms are not documented.
+  for(let i=0;i<5;i++)for(let j=0;j<8;j++)place((i-2)*1.6,4.045,-1-j*1.55,.17,.03,.17,0xfffbe8);
+  for(const s of [-1,1])for(let j=1;j<5;j++)block(s*(w-.13),2.1,-j*D/5,.03,4.1,.03,0x9a9d9b);
+ }else if(id===3619){
+  // Rest space behind the lobby (school's lounge page, 1F): two dark armchairs and a drinks machine beside a stair with a metal rail.
+  // The stair is a backdrop; the route from the door to this corner is not documented.
+  for(const d of [-14.6,-16.1]){block(7.7,.36,d,.95,.5,.9,coal,true);block(8.2,.75,d,.2,.75,.9,coal);for(const k of [-.45,.45])block(7.7,.62,d+k,.95,.3,.13,coal)}
+  block(8.35,.98,-18.2,.85,1.86,1,0x9fb6c4,true);block(7.9,1.2,-18.2,.05,1.2,.8,0x27455a);
+  for(let i=0;i<9;i++)block(4.1,.09+(i+1)*.085,-13.6-i*.33,2.1,(i+1)*.17,.33,0xcabfae);
+  e.blocks.push([4.1,-14.95,2.1,3.1]);block(4.1,.86,-18.2,2.1,1.55,3.2,0xcabfae,true);
+  for(const k of [-1.05,1.05])for(let i=0;i<5;i++)rod(4.1+k,.65+i*.32,-13.7-i*.68,.03,1.05,0xb9bec0)
+ }else if(id===3620){
+  // Study lounge at the back (school's lounge page, 1F): grey stone with steel strips, a long wooden bar under black lamps, white chairs,
+  // six-seat tables and glazed study rooms. Their exact arrangement is an estimate.
+  for(const s of [-1,1])for(let j=1;j<12;j++)block(s*(w-.13),2.1,-j*2,.03,4.1,.05,0x7f8689);
+  block(-w+1,1.02,-19.2,.62,.08,7.4,wood,true);block(-w+.75,.55,-19.2,.06,.9,7.2,coal);
+  for(let j=0;j<6;j++){const d=-16.2-j*1.2;rod(-w+1,3.35,d,.012,1.5,coal);rod(-w+1,2.55,d,.16,.22,coal);block(-w+1.75,.5,d,.42,.07,.42,0xf3f3f0,true);block(-w+1.93,.78,d,.05,.5,.42,0xf3f3f0);rod(-w+1.75,.27,d,.03,.45,0x9da3a6)}
+  for(const d of [-16.4,-20.6]){
+   block(1.6,.76,d,2.1,.06,1,0xf0ede6,true);for(const k of [-.9,.9])block(1.6+k,.42,d,.06,.66,.8,coal);
+   for(let j=-1;j<=1;j++)for(const k of [-1,1]){block(1.6+j*.68,.46,d+k*.86,.44,.06,.42,0xf3f3f0,true);block(1.6+j*.68,.72,d+k*1.05,.44,.5,.05,0xf3f3f0)}
   }
-  label('AI  /  CUBE',0,3.41,-D+.465,4.25,'#121d2e');
-  for(const s of [-1,1]){
-   for(const z of [-3.1,-8.43]){
-    block(s*3.8,1.31,z,1.03,2.47,.4,coal,true);
-    place(s*3.8,1.6,z+.22,.87,1.39,.05,0x8fc3da);
-    label('AI',s*3.8,1.64,z+.26,.84,'#174f85')
-   }
-   for(let i=0;i<5;i++)place(s*(2+i*.68),3.95,-6.42,.054,.05,10.64,0xaee5ff)
-  }
- }else if(id===3575||id===3619){
-  for(let s of [-1,1])for(let j=0;j<2;j++){
-   desk(s*4.3,-3.52-j*4.74,0x416055);
-   block(s*4.3,1.09,-3.52-j*4.74,2.27,.41,.046,0x728f83)
-  }
-  for(let s of [-1,1])stack(s*5.8,-D+.45)
- }else if(id===3620||id===3643){
-  for(let i=-3;i<=3;i++){
-   const x=i*.54;
-   block(x,1.58,-D+.48,.526,2.88,.15,0x604e42);
-   block(x,1.9,-D+.6,.39,1.85,.086,0x58727e)
-  }
-  label(id===3620?'100   글로벌센터':'교육대학원',0,3.31,-D+.58,3.64,'#203852')
- }else if(id===3659){
-  for(const s of [-1,1]){
-   const a=s*4.08;
-   block(a,.66,-D+2.64,3.95,1.13,1.46,wood,true);
-   block(a,1.26,-D+2.64,4.04,.094,1.55,cream);
-   for(let j=-1;j<=1;j++)block(a+1.15*j,1.58,-D+2.5,.68,.52,.094,coal);
-   label('학생회관',a,.74,-D+3.4,3.06,'#134f52')
-  }
- }else if(id===3615||id===3616){
-  for(let s of [-1,1]){
-   block(s*4,.54,-6,1.84,.93,1.84,cream,true);
-   const art=put(new T.TorusKnotGeometry(.62,.14,84,9,2,id===3615?3:5),new T.MeshStandardMaterial({metalness:.76,roughness:.25,envMap:reflections,color:0xedb576}),s*4,2.06,-6);
-   art.rotation.y=s
+  block(4.1,1.5,-19,.07,2.85,7.6,0x9fc0c6,true);for(let j=0;j<=4;j++)block(4.1,1.5,-15.3-j*1.86,.1,2.9,.08,coal);block(4.1,2.95,-19,.1,.09,7.6,coal)
+ }else if(id===3643){
+  // The school lists a 30-seat lounge on this floor, straight in from the door. The seat plan is an estimate.
+  for(const s of [-1,1])for(let j=0;j<3;j++){
+   const x=s*(j<2?4.6:8.6),d=j<2?-6.4-j*3.9:-8.3;if(s>0&&j===2)continue;
+   block(x,.76,d,2.1,.06,1,wood,true);for(const k of [-.9,.9])block(x+k,.42,d,.06,.66,.8,coal);
+   for(let i=-1;i<=1;i++)for(const k of [-1,1]){block(x+i*.68,.46,d+k*.86,.44,.06,.42,0x50636c,true);block(x+i*.68,.72,d+k*1.05,.44,.5,.05,0x50636c)}
   }
  }else if(id===3740||id===3744){
-  for(let s of [-1,1])for(let i=0;i<3;i++){
-   block(s*(2.7+i),.62,-6,.27,1.07,1.71,0x6e797f,true);
-   place(s*(2.7+i),1.17,-5.44,.18,.031,.28,0x60d9b1)
+  // Speed gates at the lobby entrance are listed for every residence hall; their number and place are estimates.
+  const n=w>4?3:2;
+  for(const s of [-1,1]){
+   for(let i=0;i<n;i++){const x=s*(.6+1.2*i);block(x,.6,-5.6,.22,1.02,1.5,0x8d9498,true);block(x,1.13,-5.6,.24,.05,1.54,0x22282c);place(x,1.17,-5.05,.12,.03,.24,0x60d9b1)}
+   if(w>4){const a=.6+1.2*(n-1),L=w-a-.2;block(s*(a+L/2+.1),.62,-5.6,L,1,.06,0x9fc0c6,true);block(s*(a+L/2+.1),1.14,-5.6,L,.05,.09,0x8d9498)}
   }
  }
- greenery(-2.8,-1.07);greenery(2.8,-1.07)
+ if(w>=4)for(const s of [-1,1])greenery(s*2.8,-1.07)
 }
 // Shallow exterior details respect each surveyed doorway and facade length.
 function wingDetails(e,block,place,label,accent){

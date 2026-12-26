@@ -1,7 +1,15 @@
 // Surface shading and reflections. No transforms or collision volumes are changed.
 const photoFiles=['surfaces.png','sky.png',...siteImages];
+const baseTextures=[];
+let shadeRoom;
 const textureReady=Promise.all(photoFiles.map(src=>new Promise((resolve,reject)=>{
- const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(Error(src));img.src=src;
+ const img=new Image(),webSrc=webDelivery&&({
+  ['surfaces'+'.png']:'web/surfaces.webp',['sky'+'.png']:'web/sky.webp',
+
+ })[src];
+ img.onload=()=>resolve(img);
+ img.onerror=()=>{img.onerror=()=>reject(Error('Missing campus image'));img.src=src};
+ img.src=webSrc||src;
 }))).then(async ([atlas,clouds,...shots])=>{
  const physical=projectPhotos(shots);
  await Promise.all([hallReady,starReady]);
@@ -35,7 +43,7 @@ const textureReady=Promise.all(photoFiles.map(src=>new Promise((resolve,reject)=
     diffuseColor.rgb=mix(mural*vec3(.89,.82,.76),vec3(.38,.68,.78),.4);
   `);
  };ceiling.material.needsUpdate=true;
- const pool=new Map();
+ const pool=new WeakMap();
  function decorate(m,kind){
   if(pool.has(m))return;pool.set(m,kind);
   m.customProgramCacheKey=()=>kind;
@@ -75,13 +83,14 @@ const textureReady=Promise.all(photoFiles.map(src=>new Promise((resolve,reject)=
     `+shaders[kind]);
   };m.needsUpdate=true;
  }
- outdoor.traverse(o=>{
+ shadeRoom=o=>{
   if(o.isMesh&&o.material.userData.hallSurface)decorate(o.material,o.material.userData.hallSurface);
   if(!o.isMesh||!o.material.isMeshLambertMaterial)return;
   if(o.geometry===g)decorate(o.material,'terrain');
   else if(o.geometry===crown)decorate(o.material,'leaf');
   else if(o.userData.hallCladding||o.isInstancedMesh||o.geometry===cube||o.geometry===cylinder)decorate(o.material,'stone');
- });
+ };
+ outdoor.traverse(shadeRoom);
  station.traverse(o=>{if(o.isInstancedMesh&&o.material.isMeshLambertMaterial)decorate(o.material,'indoor')});
  inside.traverse(o=>{if(o.isMesh&&o.material.isMeshLambertMaterial&&!o.material.map&&!pool.has(o.material))decorate(o.material,'stone')});
  const hemi=scene.children.find(o=>o.isHemisphereLight);hemi.intensity=1.49;
@@ -89,7 +98,7 @@ const textureReady=Promise.all(photoFiles.map(src=>new Promise((resolve,reject)=
  sun.shadow.normalBias=.043;sun.shadow.bias=-.00007;
  renderer.shadowMap.needsUpdate=true;
  setupGlass(weather);
- window.photoReady=true;
+ baseTextures.push(...maps,weather,...Object.values(physical));
 }).catch(e=>console.error('Texture load error',e));
 
 const shaders={
@@ -198,26 +207,40 @@ indoor:`
 
 // Use a mirrored camera on the nearest visible curtain wall. The oblique
 // near plane clips everything behind the glass, including the building core.
-const windows3D=[],mirrorCam=new T.PerspectiveCamera(),reflection=new T.WebGLRenderTarget(640,400,{type:T.UnsignedByteType});
+const windows3D=[],mirrorCam=new T.PerspectiveCamera(),reflection=screenTarget(640,400);
+// Off-screen views use the same output encoding as the screen, so every material keeps a single shader program.
+// Their pixels are sRGB values: shaders that read them decode with screenColor().
+function screenTarget(w,h){
+ const t=new T.WebGLRenderTarget(w,h,{type:T.UnsignedByteType,colorSpace:T.SRGBColorSpace,internalFormat:'RGBA8'});
+ t.isXRRenderTarget=true;return t
+}
+const decodeScreen='vec3 screenColor(vec3 c){return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(.04045,c));}\n';
+function renderView(target,camera){
+ const pending=renderer.shadowMap.needsUpdate,fog=scene.fog.color.clone();
+ if(arrived)uploadView(camera);
+ renderer.shadowMap.needsUpdate=false;scene.fog.color.convertLinearToSRGB();
+ renderer.setRenderTarget(target);renderer.render(scene,camera);renderer.setRenderTarget(null);
+ scene.fog.color.copy(fog);renderer.shadowMap.needsUpdate=pending
+}
 let prevReflection='',prevWall=null;
 function setupGlass(weather){
  outdoor.traverse(o=>{
   if(!o.isMesh||!o.material.isMeshBasicMaterial||!o.material.map||!o.userData.facade)return;
-  const u={mirror:{value:null},photo:{value:weather},projector:{value:new T.Matrix4()},weight:{value:0}};
+  const u={mirror:{value:null},photo:{value:weather},projector:{value:new T.Matrix4()},weight:{value:0},paneN:{value:null}};
   const n=new V(0,0,1).applyQuaternion(o.quaternion);
-  const m=o.material;
+  u.paneN.value=n;const m=o.material;
   m.onBeforeCompile=s=>{
    Object.assign(s.uniforms,u);
    s.vertexShader='varying vec3 wall;\n'+s.vertexShader.replace('#include <project_vertex>','wall=(modelMatrix*vec4(transformed,1.)).xyz;\n#include <project_vertex>');
-   s.fragmentShader='uniform sampler2D mirror,photo;uniform float weight;uniform mat4 projector;varying vec3 wall;\n'+s.fragmentShader.replace('#include <map_fragment>',`
+   s.fragmentShader=decodeScreen+'uniform sampler2D mirror,photo;uniform vec3 paneN;uniform float weight;uniform mat4 projector;varying vec3 wall;\n'+s.fragmentShader.replace('#include <map_fragment>',`
     #include <map_fragment>
-    vec3 n=vec3(${n.x.toFixed(6)},0.,${n.z.toFixed(6)});
+    vec3 n=paneN;
     vec3 eye=normalize(wall-cameraPosition);
     vec3 ray=reflect(eye,n);
     vec3 clouds=texture2D(photo,vec2(atan(ray.z,ray.x)/3.14159265+.63,asin(clamp(ray.y,0.,1.))/1.570796)).rgb;
     vec4 clip=projector*vec4(wall,1.);
     vec2 q=clip.xy/clip.w*.5+.5;
-    vec3 live=texture2D(mirror,q).rgb;
+    vec3 live=screenColor(texture2D(mirror,q).rgb);
     vec3 env=mix(vec3(.073,.123,.127),clouds,smoothstep(.035,.25,ray.y));
     vec3 reflected=mix(env,live,weight);
     float fres=pow(1.-clamp(dot(-eye,n),0.,1.),3.);
@@ -227,22 +250,29 @@ function setupGlass(weather){
   };m.needsUpdate=true;windows3D.push({o,n,u})
  })
 }
+let mirrorTime=-Infinity;
 function reflectScene(){
+ if(qualityLevel===0){
+  for(const w of windows3D)w.u.weight.value=0;
+  prevWall=null;return
+ }
  if(!outdoor.visible||!windows3D.length)return;
  cam.updateMatrixWorld();
+ mainFrustum.setFromProjectionMatrix(viewMatrix.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
  const direction=cam.getWorldDirection(new V());
  let nearest=null,score=0;
  for(let w of windows3D){
   let delta=cam.position.clone().sub(w.o.position),distance=delta.length();
   let rating=-direction.dot(delta.normalize())/distance;
-  if(delta.dot(w.n)>.025&&distance<165&&rating>score){nearest=w;score=rating}
+  w.o.updateWorldMatrix(true,false);
+  if(mainFrustum.intersectsObject(w.o)&&delta.dot(w.n)>.025&&distance<165&&rating>score){nearest=w;score=rating}
   w.u.weight.value=0;
  }
  if(!nearest)return;
  const {o,n,u}=nearest;
  const key=[...cam.position.toArray(),...direction.toArray(),cam.aspect].map(k=>k.toFixed(4)).join(',');
- if(prevWall===o&&prevReflection===key){u.weight.value=1;return}
- prevWall=o;prevReflection=key;
+ if(prevWall===o&&(prevReflection===key||qualityLevel===1&&performance.now()-mirrorTime<65&&!arrived)){u.weight.value=1;return}
+ mirrorTime=performance.now();prevWall=o;prevReflection=key;
  let distance=cam.position.clone().sub(o.position).dot(n);
  mirrorCam.position.copy(cam.position).addScaledVector(n,-2*distance);
  mirrorCam.up.set(0,1,0).applyQuaternion(cam.quaternion).reflect(n);
@@ -256,9 +286,7 @@ function reflectScene(){
  u.projector.value.multiplyMatrices(mirrorCam.projectionMatrix,mirrorCam.matrixWorldInverse);
  for(let w of windows3D){w.o.visible=false;w.u.mirror.value=null}
  sky.position.copy(mirrorCam.position);
- let refresh=renderer.shadowMap.needsUpdate;renderer.shadowMap.needsUpdate=false;
- renderer.setRenderTarget(reflection);renderer.render(scene,mirrorCam);renderer.setRenderTarget(null);
- renderer.shadowMap.needsUpdate=refresh;sky.position.copy(cam.position);
+ renderView(reflection,mirrorCam);sky.position.copy(cam.position);
  for(let w of windows3D)w.o.visible=true;
  u.mirror.value=reflection.texture;u.weight.value=1;
 }

@@ -171,6 +171,20 @@ const {chromium}=require('playwright');
   walk([at(0,4),at(0,-4),at(0,-11.6),at(9,-11.6),at(9,-4),at(0,-4),at(0,-9),at(-9,-9),at(0,-9),at(0,3.6),at(33,3.6),at(0,3.6),at(-28,3.6),at(0,3.6)]);
   log.push(['bionano',open])
   }
+ {
+  const e=entries.find(q=>q.id===3903),at=(u,d)=>[e.x+e.c*u+e.s*d,e.z-e.s*u+e.c*d],step=.2;
+  p.station=p.air=p.room=false;[p.x,p.z]=at(0,5);tick(0);
+  const key=(i,j)=>i+','+j,ok=(i,j)=>Math.abs(i*step)<(j<1?3.3:3.4)&&j*step>-14.6&&j*step<8&&free(...at(i*step,j*step));
+  const seen=new Set([key(0,25)]),queue=[[0,25]];
+  while(queue.length){const [i,j]=queue.pop();for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){const k=key(i+a,j+b);if(!seen.has(k)&&ok(i+a,j+b)){seen.add(k);queue.push([i+a,j+b])}}}
+  const pockets=[];let open=0;
+  for(let i=-17;i<=17;i++)for(let j=-73;j<40;j++)if(ok(i,j)){open++;if(!seen.has(key(i,j)))pockets.push([+(i*step).toFixed(1),+(j*step).toFixed(1)])}
+  if(pockets.length)throw Error('Korean Medicine pockets '+pockets.length+' '+JSON.stringify(pockets.slice(0,20)));
+  for(const [u,d] of [[2.75,3.4],[-2.75,3.4],[2.8,0],[-2.8,-6.6],[-2.9,-12.6],[0,-14.5]])if(free(...at(u,d)))throw Error('Korean Medicine solid '+[u,d]);
+  for(const [u,v] of [[20,8],[42.3,-.6],[53,10],[65,-1.2],[62.4,20],[9,-3.1]])if(free(...korAt(u,v)))throw Error('Korean Medicine wall '+[u,v]);
+  walk([at(0,5),at(0,-4),at(0,-13.6),at(1.6,-10.4),at(0,-2),at(0,7)]);
+  log.push(['korean medicine',open])
+ }
  [p.x,p.z]=[-226,155];tick(0);
  // Freedom Plaza: climb to the upper shop walkway, return, then pass below it.
  {
@@ -237,12 +251,46 @@ const {chromium}=require('playwright');
  keys.clear();
  if(VV(p.x,p.z)>-11||abs(level())>.04)throw Error('Lawn edge sprint');
  log.push(['lawn edge',level(),VV(p.x,p.z)]);
+ // Stardom Plaza to the lawn by the main stair, the lane, the way through under the glass building, and back.
+ {
+  const uv=(u,v)=>starXY(u,v),stand=(u,v)=>{p.station=p.air=p.room=false;p.deck=false;shopDeck=false;p.h=p.v=0;[p.x,p.z]=uv(u,v);tick(0)};
+  stand(3,-14);
+  walk([uv(16.9,-14),uv(16.9,-11.4),uv(31,-11.4),uv(43.8,-11.4),uv(50,-11.4)]);
+  if(abs(level()-.07)>.06)throw Error('Deck level '+level());
+  walk([uv(66,-14),uv(80,-20),uv(86,-14.5),uv(94,-8)]);
+  if(abs(level())>.08)throw Error('Lawn from deck '+level());
+  walk([uv(86,-14.5),uv(80,-20),uv(66,-14),uv(50,-11.4),uv(43.8,-11.4),uv(16.9,-11.4),uv(16.9,-15.8),uv(43,-15.8)]);
+  if(abs(level()+6.2)>.1)throw Error('Lane level '+level());
+  walk([uv(16.9,-15.8),uv(0,-14),uv(0,-28),uv(0,-40)]);const behind=level();
+  walk([uv(30,-40),uv(62,-40),uv(64,-20),uv(62,-40),uv(30,-40),uv(0,-40),uv(0,-14)]);
+  if(abs(level()+6.18)>.05)throw Error('Return to plaza '+level());
+  for(const [u,v] of [[30,-14.4],[30,-8.2],[44.6,-15.8],[30,-20],[-12,-20],[12,-20],[6.05,-22],[60,-4],[79,-30],[60,22.2],[45.4,8],[-24,-10]])if(free(...uv(u,v)))throw Error('Terrace solid '+[u,v]);
+  for(const [u,v] of [[22,-3],[22.5,5],[22.5,14]])if(abs(height(...uv(u,v))+6.2)>.1)throw Error('Library front level '+[u,v]);
+   for(const [u,v] of [[79,-29.5],[60,-4],[74,4.8],[30,-8.2]])if(!landingBlocked(...uv(u,v)))throw Error('Landing trap '+[u,v]);
+   log.push(['main stair, lane, north way',behind])
+ }
+ // Graduate School of Education: broad steps between the pavement and the door.
+ {
+  const e=entries.find(q=>q.id===3643),at=(u,d)=>[e.x+e.c*u+e.s*d,e.z-e.s*u+e.c*d];
+  [p.x,p.z]=at(0,22);tick(0);const low=level();walk([at(0,16),at(0,9),at(0,3),at(0,-4)]);
+  if(p.wing!==e||level()-low<2)throw Error('Education steps '+(level()-low));
+  walk([at(0,3),at(0,22)]);if(free(...at(6.9,12))||free(...at(-6.9,12)))throw Error('Education cheek');log.push(['education steps',level()])
+ }
+ // AI Engineering: street, passage, courtyard and back. Every free cell of the court is reachable.
+ {
+  const way=[aiFront(29.4,9),aiFront(29.4,-8),[350.5,-477.3],[341,-464.5],[360,-470]];[p.x,p.z]=way[0];tick(0);walk(way);walk([...way].reverse());
+  const step=.4,key=(i,j)=>i+','+j,ok=(i,j)=>inCourt(i*step,j*step)&&free(i*step,j*step),kerb=(i,j)=>{const x=i*step,z=j*step,s=(x-318.1)*.9309-(z+479.6)*.3654,v=(318.1-x)*.3654-(z+479.6)*.9309;return s>14&&s<52&&v>0&&v<3&&free(x,z)},seen=new Set([key(875,-1175)]),queue=[[875,-1175]];
+  while(queue.length){const [i,j]=queue.pop();for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]])if(!seen.has(key(i+a,j+b))&&(ok(i+a,j+b)||kerb(i+a,j+b))){seen.add(key(i+a,j+b));queue.push([i+a,j+b])}}
+  let open=0;for(let i=817;i<920;i++)for(let j=-1248;j< -1142;j++)if(ok(i,j)){open++;if(!seen.has(key(i,j)))throw Error('Court pocket '+[i*step,j*step])}
+  if(free(350,-452+0-6)&&!inCourt(350,-458)||free(372,-470)||free(320,-470))throw Error('Court wall');
+  log.push(['AI courtyard',open])
+ }
  return log
  }).catch(err=>{console.log(err.message);errors.push(err.message);return 'walk failed'}));
  if(!process.argv.includes('--no-shots')){
  const shots=await t.evaluate(()=>[
  ...[['central',3644,20,0,.14],['centralhall',3644,-11.5,0,.2],['library',3606,1.5,0,.24],['atrium',3606,-3,-.26,.33],['lounge',3606,-10.8,-1.35,.16],['ring',3606,-10.8,1.45,.08],['ai',3743,24,0,.47]].map(([name,id,d,yaw,pitch])=>{const e=entries.find(q=>q.id===id);return [name,e.x+e.s*d,e.z+e.c*d,-e.r+yaw,pitch]}),
- ['stardom',...starXY(0,14.8),.334,.13],['stands',...starXY(-1,-9),1.57+.334+.29,.18],['vision',-216,121,-1.5,.33],['towerlobby',-246,104.5,-2.1,.2],['makerspace',-254.5,92,-.35,.04],['bionano',-202,152,.85,.32],['biolobby',-179.2,122,1.9,.02],...[['engineering2',9,14,.3,.3],['techlounge',-1,-9.5,2.2,0]].map(([name,u,d,yaw,pitch])=>{const e=entries.find(q=>q.id===3902);return [name,e.x+e.c*u+e.s*d,e.z-e.s*u+e.c*d,-e.r+yaw,pitch]}),...[['engineering',2,14,.12,.3],['enginhall',2,-1.5,-.35,0]].map(([name,u,d,yaw,pitch])=>{const e=entries.find(q=>q.id===3614);return [name,e.x+e.c*u+e.s*d,e.z-e.s*u+e.c*d,-e.r+yaw,pitch]}),...[['semiconductor',-10,19,.45,.35],['chiplounge',.3,-3.4,1.2,0]].map(([name,u,d,yaw,pitch])=>{const e=entries.find(q=>q.id===3613);return [name,e.x+e.c*u+e.s*d,e.z-e.s*u+e.c*d,-e.r+yaw,pitch]}),['freedom',-225,144,-.02,.17],['shops',-224,128,1.571,.05],['southwing',-224,122,2.9,.08],['walkway',-216.3,117,.2,.02],
+ ['stardom',...starXY(0,14.8),.334,.13],['stands',...starXY(-1,-9),1.57+.334+.29,.18],['vision',-216,121,-1.5,.33],['towerlobby',-246,104.5,-2.1,.2],['makerspace',-254.5,92,-.35,.04],['bionano',-202,152,.85,.32],['biolobby',-179.2,122,1.9,.02],['korean',-84,60,-2.35,.13],['korhall',-147.5,113.3,-1.23,0],...[['engineering2',9,14,.3,.3],['techlounge',-1,-9.5,2.2,0]].map(([name,u,d,yaw,pitch])=>{const e=entries.find(q=>q.id===3902);return [name,e.x+e.c*u+e.s*d,e.z-e.s*u+e.c*d,-e.r+yaw,pitch]}),...[['engineering',2,14,.12,.3],['enginhall',2,-1.5,-.35,0]].map(([name,u,d,yaw,pitch])=>{const e=entries.find(q=>q.id===3614);return [name,e.x+e.c*u+e.s*d,e.z-e.s*u+e.c*d,-e.r+yaw,pitch]}),...[['semiconductor',-10,19,.45,.35],['chiplounge',.3,-3.4,1.2,0]].map(([name,u,d,yaw,pitch])=>{const e=entries.find(q=>q.id===3613);return [name,e.x+e.c*u+e.s*d,e.z-e.s*u+e.c*d,-e.r+yaw,pitch]}),['freedom',-225,144,-.02,.17],['shops',-224,128,1.571,.05],['southwing',-224,122,2.9,.08],['walkway',-216.3,117,.2,.02],['mainstair',...starXY(3,-14),1.92,.17],['northway',...starXY(0,-9),.33,.08],['deck',...starXY(68,-10),-1.7,.02],['edusteps',138.2,-136.3,2.5,.2],['aicourt',362,-471,-1.5,.35],
  ['gallery',-223,114,1.88,.24],['flight',-226,102,0,.25],
  ...[3606,3743,3614,3613,3644,3620,3659].map(id=>{const e=entries.find(q=>q.id===id);return [String(id),e.x-e.s*2,e.z-e.c*2,-e.r+(id===3606?.24:.35),id===3606?.24:.1]}),
  ['station',0,7,-.24,.28],['gate',0,24,0,.08],['hall',2.2,9.5,-.02,.08],['arcade',2,9.6,-1.45,.12],['east',-2,8.5,1.5,.18],['concourse',1,1,2.6,.12],['fountain',1,7,-1.37,.24],['return',1,6,3.12,.13]]);
